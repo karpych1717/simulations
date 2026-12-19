@@ -1,0 +1,19 @@
+#canvas-wrapper {
+  display: inline-block;
+  position: relative;
+
+  margin: 10px;
+}
+
+#back-canvas {
+  background-color: #030410;
+}
+
+#draw-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+
+  /* overrides the shared canvas background */
+  background-color: transparent;
+}

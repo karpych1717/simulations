@@ -3,14 +3,9 @@
   position: relative;
 
   margin: 10px;
-  text-align: center;
 }
 
 #back-canvas {
-  position: relative;
-  top: 0;
-  left: 0;
-
   background-color: #030410;
 }
 
@@ -19,5 +14,6 @@
   top: 0;
   left: 0;
 
+  /* overrides the shared canvas background */
   background-color: transparent;
 }

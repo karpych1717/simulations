@@ -4,6 +4,7 @@ class Slider {
     this.clients = []
     this.clientsField = null
     this.color = color
+    this.label = '' // drawn under the slider, in its color
 
     this.offsetX = x
     this.offsetY = y
@@ -96,26 +97,35 @@ class Slider {
     ctx.beginPath()
     ctx.arc(this.circleX, this.circleY, this.circleR, 0, 2 * Math.PI)
     ctx.fill()
+
+    if (this.label !== '') {
+      ctx.save()
+
+      ctx.font = "24px 'American Typewriter', sans-serif"
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.fillText(this.label, this.circleX, this.offsetY + this.height + 18)
+
+      ctx.restore()
+    }
   }
 }
 
 // dragging keeps working outside the slider thanks to pointer capture
 function makeInteractive (cvs, sliders) {
-  let onTarget = null
+  let dragged
 
   cvs.addEventListener('pointerdown', (event) => {
-    onTarget = sliders.find(slider => slider.isUnder(event)) ?? null
-    if (onTarget === null) return
+    dragged = sliders.find(slider => slider.isUnder(event))
+    if (dragged === undefined) return
 
     cvs.setPointerCapture(event.pointerId)
-    onTarget.onPointer(event)
+    dragged.onPointer(event)
   })
 
-  cvs.addEventListener('pointermove', (event) => {
-    if (onTarget !== null) onTarget.onPointer(event)
-  })
+  cvs.addEventListener('pointermove', (event) => dragged?.onPointer(event))
 
-  const release = () => { onTarget = null }
+  const release = () => { dragged = undefined }
   cvs.addEventListener('pointerup', release)
   cvs.addEventListener('pointercancel', release)
 }

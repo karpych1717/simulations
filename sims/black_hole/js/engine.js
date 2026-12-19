@@ -1,33 +1,35 @@
-import { drawCVS, drawCTX, noiseCVS } from './canvasSetup.js'
-import { DT, HEIGHT, WIDTH, CVS_WIDTH } from './parameters.js'
+import { drawCVS, drawCTX } from './canvasSetup.js'
+import { WIDTH, HEIGHT, CX, CY, CVS_WIDTH, DT } from './parameters.js'
 import { Slider, makeInteractive } from './slider.js'
+import { lensStep } from './lens.js'
+import { drawNoise } from './noise.js'
 
 const run = () => setInterval(render, DT)
 
-// gravRadius is proportional to an mass
-// so we think of them as of equals
+// gravitational radius is proportional to mass,
+// so the two are treated as one
 const radii = { real: 100, grav: 150 }
-
-// noise layers rotation, speed in degrees per second
-const noiseRotation = { angle: 0, speed: 1 }
 
 // max radius is limited by the noise texture: a rotated
 // WIDTH x HEIGHT window covers only the inscribed circle
 const MIN_RADIUS = 5
 const MAX_RADIUS = 240
 
+// the space under the sliders is for their labels
 const realSlider = new Slider(
-  WIDTH + 10, 16, HEIGHT - 32,
+  WIDTH + 10, 16, HEIGHT - 56,
   MIN_RADIUS, MAX_RADIUS, 1, radii.real
 )
 realSlider.setClients([radii], 'real')
+realSlider.label = 'r'
 
 const gravSlider = new Slider(
-  WIDTH + 45, 16, HEIGHT - 32,
+  WIDTH + 45, 16, HEIGHT - 56,
   MIN_RADIUS, MAX_RADIUS, 1, radii.grav,
   'DarkCyan'
 )
 gravSlider.setClients([radii], 'grav')
+gravSlider.label = 'm'
 
 const sliders = [realSlider, gravSlider]
 
@@ -50,8 +52,10 @@ function objectColors (radius) {
 }
 
 function render () {
-  noiseRotation.angle += noiseRotation.speed * DT / 1000 * Math.PI / 180
-  noiseRotation.angle %= 2 * Math.PI
+  const isBlackHole = radii.real < radii.grav
+
+  // the visible disc is the black hole or the body
+  lensStep(radii.grav, isBlackHole ? radii.grav : radii.real)
 
   const { body: bodyColor, edge: edgeColor } = objectColors(radii.real)
 
@@ -59,87 +63,46 @@ function render () {
 
   drawCTX.clearRect(0, 0, CVS_WIDTH, HEIGHT)
 
-  if (radii.real >= radii.grav) {
+  if (isBlackHole) {
+    drawNoiseDisc(radii.grav)
+  } else {
     drawDisc(radii.real, bodyColor)
     drawCircle(radii.grav, 'white')
-    drawCircle(radii.real, edgeColor)
   }
-
-  if (radii.real < radii.grav) {
-    drawNoiseDisc(radii.grav)
-    //drawCircle(radii.grav, 'white')
-    drawCircle(radii.real, edgeColor)
-  }
+  drawCircle(radii.real, edgeColor)
 
   sliders.forEach(slider => slider.drawIt(drawCTX))
 }
 
-function drawCircle (radius, color, width = 10) {
-  drawCTX.save()
-
-  drawCTX.strokeStyle = color
-  drawCTX.lineWidth = width
-
+// every drawing sets its own style, so no save/restore is needed
+function circlePath (radius) {
   drawCTX.beginPath()
-  drawCTX.arc(WIDTH / 2, HEIGHT / 2, radius, 0, 2*Math.PI)
-  drawCTX.stroke()
+  drawCTX.arc(CX, CY, radius, 0, 2 * Math.PI)
+}
 
-  drawCTX.restore()
+function drawCircle (radius, color) {
+  drawCTX.strokeStyle = color
+  drawCTX.lineWidth = 10
+
+  circlePath(radius)
+  drawCTX.stroke()
 }
 
 function drawDisc (radius, color) {
-  drawCTX.save()
-
   drawCTX.fillStyle = color
 
-  drawCTX.beginPath()
-  drawCTX.arc(WIDTH / 2, HEIGHT / 2, radius, 0, 2*Math.PI)
+  circlePath(radius)
   drawCTX.fill()
-
-  drawCTX.restore()
 }
 
 function drawNoiseDisc (radius) {
   drawCTX.save()
 
-  drawCTX.beginPath()
-  drawCTX.arc(WIDTH / 2, HEIGHT / 2, radius, 0, 2*Math.PI)
+  circlePath(radius)
   drawCTX.clip()
-
-  // no smoothing: pure black & white, so 'difference' works as XOR
-  drawCTX.imageSmoothingEnabled = false
-
-  drawNoiseLayer(lowerOffset, noiseRotation.angle)
-
-  drawCTX.globalCompositeOperation = 'difference'
-  drawNoiseLayer(upperOffset, -noiseRotation.angle)
+  drawNoise()
 
   drawCTX.restore()
 }
 
-// random window position in the doubled noise texture, multiple of 4
-function randomOffset () {
-  return {
-    sx: 4 * Math.round(Math.random() * (WIDTH / 4)),
-    sy: 4 * Math.round(Math.random() * (HEIGHT / 4))
-  }
-}
-
-// chosen once, so the layers have different textures but don't flicker
-const lowerOffset = randomOffset()
-let upperOffset = randomOffset()
-while (upperOffset.sx === lowerOffset.sx && upperOffset.sy === lowerOffset.sy) {
-  upperOffset = randomOffset()
-}
-
-// WIDTH x HEIGHT window of the doubled noise texture,
-// rotated around the disc center
-function drawNoiseLayer ({ sx, sy }, angle) {
-  drawCTX.translate(WIDTH / 2, HEIGHT / 2)
-  drawCTX.rotate(angle)
-  drawCTX.drawImage(noiseCVS, sx, sy, WIDTH, HEIGHT, -WIDTH / 2, -HEIGHT / 2, WIDTH, HEIGHT)
-  drawCTX.resetTransform()
-}
-
-
-export {run}
+export { run }

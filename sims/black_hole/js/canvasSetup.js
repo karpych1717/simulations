@@ -1,16 +1,15 @@
-import { WIDTH, HEIGHT, CVS_WIDTH } from './parameters.js'
+import { HEIGHT, CVS_WIDTH } from './parameters.js'
 
-function canvasSetup (id, context, width, height) {
-  const cvs = id ? document.getElementById(id) : document.createElement('canvas')
-  const ctx = cvs.getContext(context)
-  cvs.width = width
-  cvs.height = height
+// both page canvases cover the scene and the control panel
+function canvasSetup (id) {
+  const cvs = document.getElementById(id)
+  cvs.width = CVS_WIDTH
+  cvs.height = HEIGHT
 
-  return { cvs, ctx }
+  return { cvs, ctx: cvs.getContext('2d') }
 }
 
-const { cvs: backCVS, ctx: backCTX } = canvasSetup('back-canvas', '2d', CVS_WIDTH, HEIGHT)
-const { cvs: drawCVS, ctx: drawCTX } = canvasSetup('draw-canvas', '2d', CVS_WIDTH, HEIGHT)
-const { cvs: noiseCVS, ctx: noiseCTX } = canvasSetup(null, '2d', 2*WIDTH, 2*HEIGHT)
+const { ctx: backCTX } = canvasSetup('back-canvas')
+const { cvs: drawCVS, ctx: drawCTX } = canvasSetup('draw-canvas')
 
-export {backCTX, drawCVS, drawCTX, noiseCVS, noiseCTX}
+export { backCTX, drawCVS, drawCTX }

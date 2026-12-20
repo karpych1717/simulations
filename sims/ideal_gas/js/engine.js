@@ -1,201 +1,111 @@
-//canvas
-const BoxCVS = document.getElementById('boxCanvas');
-const BoxCTX = BoxCVS.getContext('2d');
+import { setupCanvas } from '../../common/canvas.js'
+import { animate } from '../../common/clock.js'
+import { bounceOffWalls } from '../../common/collisions.js'
 
-const BoxHeight = 500;
-const BoxWidth  = 500;
+const BOX_WIDTH = 500
+const BOX_HEIGHT = 500
+const INFO_WIDTH = 500
 
-BoxCVS.height = BoxHeight;
-BoxCVS.width  = BoxWidth;
+const { ctx: boxCTX } = setupCanvas('boxCanvas', BOX_WIDTH, BOX_HEIGHT)
+const { ctx: infoCTX } = setupCanvas('infoCanvas', INFO_WIDTH, BOX_HEIGHT)
 
+const box = { left: 0, top: 0, right: BOX_WIDTH, bottom: BOX_HEIGHT }
 
-const InfoCVS = document.getElementById('infoCanvas');
-const InfoCTX = InfoCVS.getContext('2d');
+// px/ms², downwards
+const GRAV = 0.0003
 
-const InfoWidth = 500;
+const ballPic = new window.Image()
+ballPic.src = 'img/ball.png'
 
-InfoCVS.height = BoxHeight;
-InfoCVS.width  = InfoWidth;
+const BALL_RADIUS = 5
 
-InfoCTX.font = '25px Arial';
+// the balls do not interact, every one flies on its own
+function createBall () {
+  const x = BALL_RADIUS + Math.random() * (BOX_WIDTH - 2 * BALL_RADIUS)
+  const y = BALL_RADIUS + Math.random() * (BOX_HEIGHT - 2 * BALL_RADIUS)
 
+  return {
+    x,
+    y,
+    vx: (Math.floor(Math.random() * 11) - 5) / 50,
+    vy: 0,
+    r: BALL_RADIUS,
 
-//physics
-const GRAV   = 0.0003;
-
-
-//drawing tha ball
-const ballPic = new Image();
-ballPic.src   = "img/ball.png";
-
-const BallRadius   = 5;
-const BallDiameter = 2 * BallRadius;
-
-const TopBorder   = BallRadius;
-const LeftBorder  = BallRadius;
-const BotBorder   = BoxHeight - BallRadius;
-const RightBorder = BoxWidth - BallRadius;
-
-
-const drawBall  = (x, y) => {
-    BoxCTX.drawImage(ballPic, x - BallRadius, y - BallRadius);
+    // the ball starts with no vertical speed, so it starts
+    // at the highest point of its flight, the smallest y
+    apexY: y
+  }
 }
 
-const clearBall = (x, y) => {
-    BoxCTX.clearRect(x - BallRadius, y - BallRadius, BallDiameter, BallDiameter);
+const AMOUNT = 10000
+const balls = Array.from({ length: AMOUNT }, createBall)
+
+const DRAW_EVERY = 100
+
+function fly (ball, dt) {
+  ball.vy += GRAV * dt
+
+  // the height from the energy conservation, so the error does not build up
+  ball.y = ball.apexY + ball.vy ** 2 / 2 / GRAV
+
+  ball.x += ball.vx * dt
+
+  bounceOffWalls(ball, box)
 }
 
+// the height histogram: the box is cut into horizontal bands,
+// a bar shows the number of balls in its band over the last frames
+const BANDS = 20
+const BAND_HEIGHT = BOX_HEIGHT / BANDS
+const FRAMES = 10
 
-//init balls
-const createBall = () => {
-    const x  = Math.floor( BallRadius + Math.random() * (BoxWidth  - BallDiameter) );
-    const y  = Math.floor( BallRadius + Math.random() * (BoxHeight - BallDiameter) );
+// ball counts in the bands, one array per frame, the newest first
+const history = []
 
-    const vx = (Math.floor( Math.random() * 11 ) - 5)/50;
-    const vy = 0;
+function countBands () {
+  const counts = new Array(BANDS).fill(0)
 
-    const e  = - 2 * GRAV * y;
+  for (const ball of balls) {
+    // band k holds k * BAND_HEIGHT < y <= (k + 1) * BAND_HEIGHT
+    const band = Math.ceil(ball.y / BAND_HEIGHT) - 1
 
-    return {
-        x,
-        y,
-        vx,
-        vy,
-        e,
-    }
-}
-const AMOUNT = 10000;
-const balls = [];
+    if (band >= 0 && band < BANDS) counts[band]++
+  }
 
-for (let i = 0; i < AMOUNT; i++) {
-    balls.push( createBall() );
+  history.unshift(counts)
+  if (history.length > FRAMES) history.pop()
 }
 
+function drawBands () {
+  const sums = new Array(BANDS).fill(0)
 
-//table of infos
-const AmountOfInfos = 20;
-const StepInfos = BoxHeight / AmountOfInfos;
+  for (const counts of history) {
+    counts.forEach((count, band) => { sums[band] += count })
+  }
 
-const createNumber = (index) => {
-    return {y: StepInfos * index,
-            val: [],
-            ave: 0,
-        }
+  const max = Math.max(1, ...sums)
+
+  // on the dark canvas background, in the dim blue of the site
+  infoCTX.clearRect(0, 0, INFO_WIDTH, BOX_HEIGHT)
+
+  infoCTX.fillStyle = '#3e4966'
+  sums.forEach((sum, band) => {
+    infoCTX.fillRect(0, band * BAND_HEIGHT, INFO_WIDTH * sum / max, BAND_HEIGHT)
+  })
 }
 
-const infos = [];
+ballPic.onload = () => animate((dt) => {
+  for (const ball of balls) {
+    fly(ball, dt)
+  }
 
-for (let i = 0; i < AmountOfInfos; i++) {
-    infos.push(createNumber(i));
-}
+  boxCTX.clearRect(0, 0, BOX_WIDTH, BOX_HEIGHT)
 
-const clearInfos = () => {
-    for (const info of infos) {
-        InfoCTX.fillStyle = '#ffffff';
-        InfoCTX.fillRect(0, info.y, 500, 25);
-    }
-}
+  // whole pixels, so the picture is not blurred
+  for (let i = DRAW_EVERY - 1; i < AMOUNT; i += DRAW_EVERY) {
+    boxCTX.drawImage(ballPic, Math.round(balls[i].x) - BALL_RADIUS, Math.round(balls[i].y) - BALL_RADIUS)
+  }
 
-const countInfos = () => {
-    for (const key in infos) {
-        infos[key].val.unshift(0);
-
-        if (infos[key].val.length > 10) {
-            infos[key].val.pop();
-        }
-
-        for (const ball of balls) {
-            if (ball.y > infos[key].y && ball.y <= (infos[key].y + StepInfos) ) {
-                infos[key].val[0] += 1;
-            }
-        }
-
-        infos[key].ave = infos[key].val.reduce( (prevVal, curVal) => prevVal + curVal );
-    }
-}
-
-const renderInfos = () => {
-    let MaxInfo = 1;
-    for (const info of infos) {
-        if (info.ave > MaxInfo) {
-            MaxInfo = info.ave;
-        }
-    }
-
-    for (const info of infos) {
-        InfoCTX.fillStyle = '#fff000';
-        InfoCTX.fillRect(0, info.y, 500 * info.ave / MaxInfo, 25);
-        InfoCTX.fillStyle = '#000fff';
-        //InfoCTX.fillText(info.val, 0, info.y + 25);
-    }
-}
-
-
-//render loop
-let now = new Date().getTime();
-let dt = 0;
-let time = now;
-const MaximumDT = 17;
-
-
-function render() {
-    //clear canvas
-    for (const ball of balls) {
-        clearBall(ball.x, ball.y);
-    }
-
-
-    //calculate movement
-    now = new Date().getTime();
-    dt  = now - time;
-    time = now;
-
-    if (dt > MaximumDT) {
-        dt = MaximumDT;
-    }
-
-
-    for (const ball of balls) {
-        ball.vy = ball.vy + GRAV * dt;
-
-        ball.y  = Math.floor( (ball.vy * ball.vy - ball.e) / 2 / GRAV );
-
-        ball.x += ball.vx * dt;
-        
-
-        if ( ball.y < TopBorder   && ball.vy < 0 ) {
-            ball.vy *= -1;
-        }
-
-        if ( ball.x < LeftBorder  && ball.vx < 0 ) {
-            ball.vx *= -1;
-        }
-
-        if ( ball.y > BotBorder   && ball.vy > 0 ) {
-            ball.vy *= -1;
-        }
-
-        if ( ball.x > RightBorder && ball.vx > 0 ) {
-            ball.vx *= -1;
-        }
-    }
-
-
-    //render canvas
-    let counter = 0;
-    for (const ball of balls) {
-        counter++;
-        if (! (counter % 100 === 0) ) {
-            continue;
-        }
-        drawBall(ball.x, ball.y);    
-    }
-
-    clearInfos();
-    countInfos();
-    renderInfos();
-
-    requestAnimationFrame(render);
-}
-
-ballPic.onload = render;
+  countBands()
+  drawBands()
+})

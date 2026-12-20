@@ -1,7 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="uk">
 <head>
-    <title>dayLight</title>
+    <meta charset='utf-8'>
+    <!-- a phone fits this width to its screen: the canvas with its margins -->
+    <meta name='viewport' content='width=690'>
+    <title>Добова</title>
 
     <link rel='icon' type='image/png' href='./sims_logo.png'>
 
@@ -10,24 +13,36 @@
 <body>
 
     <header>
-        <nav>
-            <a class='header-link' id='sims-link' href='../../index.html'>Simulations</a>
-            <a class='header-link' id='about-link' href='../../about/index.html'>About</a>
-        </nav>
-
-            <img id='logo' src='./sims_logo.png' alt='logo' width='59px' height='59px'/>
-
+        <a class='site-title' href='../../index.html'>
+            <img id='logo' src='./sims_logo.png' alt='' width='59' height='59'/>
+            Симуляції
+        </a>
+        <span class='sim-name'>/ Добова</span>
     </header>
 
     <div id='canvas-div'>
         <canvas id='boxCanvas'></canvas>
     </div>
 
-    <div class='ranges'>
-        <input class="speed" id="flySpeed" type="range" min="0" max="1" step="0.05" />
-        <input class="speed" id="rotSpeed" type="range" min="0" max="1" step="0.05" />
+    <div class='about'>
+      <p>
+        Планета летить навколо світила та водночас обертається навколо своєї осі.
+        Тривалість доби залежить від обох обертань:
+        якщо вони співпадуть, планета весь час повернута до зорі одним боком, як Місяць до Землі.
+      </p>
+      <p>
+        Повзунок Ω задає швидкість руху навколо зірки,
+        ω — обертання навколо власної осі
+        (в радіанах на секунду).
+    </p>
     </div>
 
-    <script src='js/engine.js'></script>
+    <footer>
+        Сайт Владислава Карпенка · @karpych1717<br>
+        Репозиторій цього проєкту: <a href='https://github.com/karpych1717/simulations'>GitHub</a><br>
+        Овечки запозичені у проєкту <a href='https://github.com/Adrianotiger/web-esheep'>web-esheep</a>
+    </footer>
+
+    <script type='module' src='js/engine.js'></script>
 </body>
 </html>

@@ -1,39 +1,44 @@
+import { Slider, grabSlider } from '../../common/slider.js'
+import { makeDraggable } from '../../common/pointer.js'
 import { drawCVS, drawCTX } from './canvasSetup.js'
 import { WIDTH, HEIGHT, CX, CY, CVS_WIDTH, DT } from './parameters.js'
-import { Slider, makeInteractive } from './slider.js'
 import { lensStep } from './lens.js'
 import { drawNoise } from './noise.js'
 
 const run = () => setInterval(render, DT)
-
-// gravitational radius is proportional to mass,
-// so the two are treated as one
-const radii = { real: 100, grav: 150 }
 
 // max radius is limited by the noise texture: a rotated
 // WIDTH x HEIGHT window covers only the inscribed circle
 const MIN_RADIUS = 5
 const MAX_RADIUS = 240
 
-// the space under the sliders is for their labels
-const realSlider = new Slider(
-  WIDTH + 10, 16, HEIGHT - 56,
-  MIN_RADIUS, MAX_RADIUS, 1, radii.real
-)
-realSlider.setClients([radii], 'real')
-realSlider.label = 'r'
+// two frames spaced evenly in the panel, with room for the labels below
+const realSlider = new Slider({
+  x: WIDTH + 6,
+  y: 16,
+  height: HEIGHT - 56,
+  min: MIN_RADIUS,
+  max: MAX_RADIUS,
+  value: 100,
+  label: 'r'
+})
 
-const gravSlider = new Slider(
-  WIDTH + 45, 16, HEIGHT - 56,
-  MIN_RADIUS, MAX_RADIUS, 1, radii.grav,
-  'DarkCyan'
-)
-gravSlider.setClients([radii], 'grav')
-gravSlider.label = 'm'
+// gravitational radius is proportional to mass,
+// so the two are treated as one
+const gravSlider = new Slider({
+  x: WIDTH + 45,
+  y: 16,
+  height: HEIGHT - 56,
+  min: MIN_RADIUS,
+  max: MAX_RADIUS,
+  value: 150,
+  color: 'DarkCyan',
+  label: 'm'
+})
 
 const sliders = [realSlider, gravSlider]
 
-makeInteractive(drawCVS, sliders)
+makeDraggable(drawCVS, grabSlider(sliders))
 
 // object color: light blue when small, red when big
 const SMALL = { hue: 205, bodyLight: 62, edgeLight: 80 }
@@ -52,24 +57,30 @@ function objectColors (radius) {
 }
 
 function render () {
-  const isBlackHole = radii.real < radii.grav
+  const real = realSlider.value
+  const grav = gravSlider.value
+  const isBlackHole = real < grav
 
   // the visible disc is the black hole or the body
-  lensStep(radii.grav, isBlackHole ? radii.grav : radii.real)
+  lensStep(grav, isBlackHole ? grav : real)
 
-  const { body: bodyColor, edge: edgeColor } = objectColors(radii.real)
+  const { body: bodyColor, edge: edgeColor } = objectColors(real)
 
   realSlider.color = edgeColor
 
   drawCTX.clearRect(0, 0, CVS_WIDTH, HEIGHT)
 
   if (isBlackHole) {
-    drawNoiseDisc(radii.grav)
+    drawNoiseDisc(grav)
   } else {
-    drawDisc(radii.real, bodyColor)
-    drawCircle(radii.grav, 'white')
+    drawDisc(real, bodyColor)
+    drawCircle(grav, 'white')
   }
-  drawCircle(radii.real, edgeColor)
+  drawCircle(real, edgeColor)
+
+  // the same color as the canvas background of the other simulations
+  drawCTX.fillStyle = '#161935'
+  drawCTX.fillRect(WIDTH, 0, CVS_WIDTH - WIDTH, HEIGHT)
 
   sliders.forEach(slider => slider.drawIt(drawCTX))
 }

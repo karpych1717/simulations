@@ -1,263 +1,220 @@
-'use strict'
+import { setupCanvas } from '../../common/canvas.js'
+import { animate } from '../../common/clock.js'
+import { makeDraggable } from '../../common/pointer.js'
+import { font } from '../../common/font.js'
+import { drawPauseIcon } from '../../common/pauseIcon.js'
 
 const BOXWIDTH = 700
 const BOXHEIGHT = 500
+
+// gap between the slider track and its frame lines
 const SFRAME = 4
 
-const color = {
-  h: 196,
-  s: 100,
-  l: 50,
+const clamp = (value, min, max) => Math.min(Math.max(value, min), max)
 
-  getNormalised: function () {
-    return `hsl(${this.h}, ${this.s}%, ${this.l}%)`
+// the color of light by its wavelength in nm, the approximation by Dan Bruton:
+// the channels are linear on the parts of the spectrum
+function wavelengthToColor (nm) {
+  // the eye does not see it
+  if (nm < 380 || nm > 780) return 'black'
+
+  let r = 0
+  let g = 0
+  let b = 0
+
+  if (nm < 440) {
+    r = (440 - nm) / 60
+    b = 1
+  } else if (nm < 490) {
+    g = (nm - 440) / 50
+    b = 1
+  } else if (nm < 510) {
+    g = 1
+    b = (510 - nm) / 20
+  } else if (nm < 580) {
+    r = (nm - 510) / 70
+    g = 1
+  } else if (nm < 645) {
+    r = 1
+    g = (645 - nm) / 65
+  } else {
+    r = 1
   }
+
+  // the eye sees the edges of the spectrum worse: the brightness goes
+  // down to zero at its ends, smoothly, with no break at either end
+  const smooth = (t) => t * t * (3 - 2 * t)
+
+  let brightness = 1
+  if (nm < 420) brightness = smooth((nm - 380) / 40)
+  if (nm > 700) brightness = smooth((780 - nm) / 80)
+
+  // with the gamma 0.8
+  const channel = (value) => Math.round(255 * (value * brightness) ** 0.8)
+
+  return `rgb(${channel(r)}, ${channel(g)}, ${channel(b)})`
 }
 
+let color = 'black'
+
 const sine = {
-  offsetX: 0,
-  offsetY: 200,
+  y: 200,
   phi: 0,
   A: 100,
-  T: 245,
-  color,
+  // the wavelength on the screen, px
+  lambda: 0,
   isOnPause: false,
-
-  changeColorTo: function (wavelength) {
-
-  },
 
   evolveIt (dt) {
     if (this.isOnPause) return
 
-    this.phi += dt / this.T / 2
-
-    if (this.phi > 2 * Math.PI) {
-      this.phi -= 2 * Math.PI
-    }
+    // the phase speed is the same for every wavelength
+    this.phi = (this.phi + dt / this.lambda / 2) % (2 * Math.PI)
   },
 
   drawIt (ctx) {
-    ctx.strokeStyle = this.color.getNormalised()
+    ctx.strokeStyle = color
 
     ctx.beginPath()
-    ctx.moveTo(this.offsetX - 10, this.offsetY + this.A * Math.cos(-20 * Math.PI / this.T - this.phi))
+    ctx.moveTo(-10, this.y + this.A * Math.cos(2 * Math.PI / this.lambda * -10 - this.phi))
 
-    for (let x = -10; x <= BOXWIDTH + 10; x += 1) {
-      ctx.lineTo(x, this.offsetY + this.A * Math.cos(2 * Math.PI / this.T * x - this.phi))
+    for (let x = -9; x <= BOXWIDTH + 10; x++) {
+      ctx.lineTo(x, this.y + this.A * Math.cos(2 * Math.PI / this.lambda * x - this.phi))
     }
 
     ctx.stroke()
   }
 }
 
+// the controls sit halfway between the wave and the bottom of the canvas
+const CONTROLS_Y = 408
+
 const button = {
-  offsetX: 620,
-  offsetY: 374,
+  x: 620,
+  y: CONTROLS_Y - 26,
   width: 50,
   height: 50,
-  inactive: 0,
-  sine,
-  isMobile: false,
 
-  isUnder: function (event) {
-    if (event.offsetX < this.offsetX || event.offsetY < this.offsetY) return false
-    if (event.offsetX > this.offsetX + this.width || event.offsetY > this.offsetY + this.height) return false
-
-    return true
+  isUnder (event) {
+    return (
+      event.offsetX >= this.x && event.offsetX <= this.x + this.width &&
+      event.offsetY >= this.y && event.offsetY <= this.y + this.height
+    )
   },
 
-  onPointerDown: function (event) {
-    if (this.inactive > 0) return
-
-    sine.isOnPause = !sine.isOnPause
-    this.inactive = 10
-  },
-
-  evolveIt: function (event) {
-    if (this.inactive > 0) this.inactive--
-  },
-
-  drawIt: function (ctx) {
-    if (sine.isOnPause) {
-      ctx.fillStyle = 'hsl(0, 0%, 30%)'
-      ctx.beginPath()
-      ctx.moveTo(this.offsetX + Math.trunc(this.width / 4), this.offsetY + Math.trunc(this.height / 4))
-      ctx.lineTo(this.offsetX + Math.trunc(this.width / 4), this.offsetY + Math.trunc(3 * this.height / 4))
-      ctx.lineTo(this.offsetX + Math.trunc(3 * this.width / 4), this.offsetY + Math.trunc(this.height / 2))
-      ctx.fill()
-    } else {
-      ctx.fillStyle = 'hsl(0, 0%, 15%)'
-      ctx.fillRect(this.offsetX + Math.trunc(this.width / 5), this.offsetY + Math.trunc(this.height / 4),
-        Math.trunc(this.height / 5), Math.trunc(this.height / 2))
-      ctx.fillRect(this.offsetX + Math.trunc(3 * this.width / 5), this.offsetY + Math.trunc(this.height / 4),
-        Math.trunc(this.height / 5), Math.trunc(this.height / 2))
-    }
+  drawIt (ctx) {
+    drawPauseIcon(ctx, this.x + this.width / 2, this.y + this.height / 2, sine.isOnPause)
   }
 }
 
+// the track goes a little past the visible spectrum, 380 to 780 nm, so the
+// light goes black at both ends; the red end fades out twice as long,
+// so the track goes past it less, and the dark parts are equal
+const MIN_WAVELENGTH = 368 // nm
+const MAX_WAVELENGTH = 788 // nm
+
+// horizontal slider, its state is the knob position on the track, 0 to 400
 const slider = {
-  offsetX: 200,
-  offsetY: 400,
+  x: 200,
+  y: CONTROLS_Y,
   width: 400,
   radius: 15,
-  isMobile: true,
 
-  color,
-  state: 150,
-  wavelength: 488,
+  state: 0,
+  wavelength: 0,
 
-  evolveIt: function () {
-
+  toWavelength (state) {
+    return Math.round(MIN_WAVELENGTH + (MAX_WAVELENGTH - MIN_WAVELENGTH) * state / this.width)
   },
 
-  drawIt: function (ctx) {
+  setState (state) {
+    this.state = clamp(state, 0, this.width)
+    this.wavelength = this.toWavelength(this.state)
+
+    color = wavelengthToColor(this.wavelength)
+
+    // the wave on the screen, 1 px is 2 nm
+    sine.lambda = this.wavelength / 2
+  },
+
+  // within the knob radius of the track: the knob is always on it
+  isUnder (event) {
+    const nearest = clamp(event.offsetX, this.x, this.x + this.width)
+    return Math.hypot(event.offsetX - nearest, event.offsetY - this.y) < this.radius
+  },
+
+  // the slider is its own drag for makeDraggable
+  move (event) {
+    this.setState(event.offsetX - this.x)
+  },
+
+  drawIt (ctx) {
     ctx.strokeStyle = 'hsl(0, 0%, 10%)'
 
     ctx.beginPath()
-    ctx.moveTo(this.offsetX - SFRAME, this.offsetY - SFRAME)
-    ctx.lineTo(this.offsetX + this.width + SFRAME, this.offsetY - SFRAME)
+    ctx.moveTo(this.x - SFRAME, this.y - SFRAME)
+    ctx.lineTo(this.x + this.width + SFRAME, this.y - SFRAME)
     ctx.stroke()
 
     ctx.beginPath()
-    ctx.moveTo(this.offsetX - SFRAME, this.offsetY + SFRAME)
-    ctx.lineTo(this.offsetX + this.width + SFRAME, this.offsetY + SFRAME)
+    ctx.moveTo(this.x - SFRAME, this.y + SFRAME)
+    ctx.lineTo(this.x + this.width + SFRAME, this.y + SFRAME)
     ctx.stroke()
 
-    ctx.strokeStyle = this.color.getNormalised()
+    ctx.strokeStyle = spectrum
 
     ctx.beginPath()
-    ctx.moveTo(this.offsetX, this.offsetY)
-    ctx.lineTo(this.offsetX + this.width, this.offsetY)
+    ctx.moveTo(this.x, this.y)
+    ctx.lineTo(this.x + this.width, this.y)
     ctx.stroke()
 
     ctx.fillStyle = 'white'
-    ctx.fillText(this.wavelength + 'nm', this.offsetX - 170, this.offsetY + 15, 140)
+    ctx.fillText(this.wavelength + 'nm', this.x - 170, this.y + 15, 140)
 
     ctx.beginPath()
-    ctx.arc(this.offsetX + this.state, this.offsetY, this.radius, 0, 2 * Math.PI, true)
+    ctx.arc(this.x + this.state, this.y, this.radius, 0, 2 * Math.PI, true)
     ctx.fill()
-  },
 
-  isUnder: function (event) {
-    const distance = Math.sqrt((event.offsetX - this.offsetX - this.state) ** 2 + (event.offsetY - this.offsetY) ** 2)
-
-    return distance < this.radius
-  },
-
-  onPointerDown: function (event) {
-
-  },
-
-  onPointerMove: function (event) {
-    if (event.offsetX < this.offsetX || event.offsetX > this.offsetX + this.width) return
-
-    this.state = event.offsetX - this.offsetX
-    this.wavelength = Math.trunc(53 / 60 * (this.state - 50) + 400)
-
-    sine.T = (16 * this.state + 350 * 14) / 30
-
-    if (this.state < 50) {
-      this.color.l = Math.trunc(this.state ** 3 / 2500)
-      return
-    }
-
-    if (this.state <= 350) {
-      this.color.l = 50
-      this.color.h = 350 - this.state
-      return
-    }
-
-    this.color.l = Math.trunc((400 - this.state) ** 3 / 2500)
+    // the chosen color in the middle of the knob, as thick as the track
+    ctx.fillStyle = color
+    ctx.beginPath()
+    ctx.arc(this.x + this.state, this.y, ctx.lineWidth / 2, 0, 2 * Math.PI)
+    ctx.fill()
   }
 }
 
-const stage = new function (id, width, height, toDraw, toEvolve, toClick) {
-  this.cvs = document.getElementById(id)
-  this.ctx = this.cvs.getContext('2d', { alpha: false })
-  this.cvs.width = width
-  this.cvs.height = height
+slider.setState(150)
 
-  this.pre_cvs = document.createElement('canvas')
-  this.pre_ctx = this.pre_cvs.getContext('2d', { alpha: false })
+const { cvs, ctx } = setupCanvas('boxCanvas', BOXWIDTH, BOXHEIGHT, { alpha: false })
 
-  this.pre_cvs.width = width
-  this.pre_cvs.height = height
+ctx.lineWidth = 10
+ctx.font = font(60)
 
-  this.pre_ctx.lineWidth = 10
-  this.pre_ctx.strokeStyle = 'black'
-
-  this.pre_ctx.font = '60px Sans-serif'
-
-  this.toDraw = toDraw
-  this.toEvolve = toEvolve
-
-  this.toClick = toClick
-  this.target = null
-
-  this.drawAll = function () {
-    this.pre_ctx.clearRect(0, 0, BOXWIDTH, BOXHEIGHT)
-
-    this.toDraw.forEach(obj => {
-      obj.drawIt(this.pre_ctx)
-    })
-
-    this.ctx.drawImage(this.pre_cvs, 0, 0)
-  }
-
-  this.getTimeInterval = (function () {
-    let previous = (new Date()).getTime()
-    let current = previous
-    let interval = current - previous
-
-    return function () {
-      previous = current
-      current = (new Date()).getTime()
-      interval = current - previous
-
-      return interval < 40 ? interval : 40
-    }
-  })()
-
-  this.evolveAll = function () {
-    this.toEvolve.forEach(obj => {
-      obj.evolveIt(this.getTimeInterval())
-    })
-  }
-
-  this.onPointerDown = function (event) {
-    for (const obj of this.toClick) {
-      if (obj.isUnder(event)) {
-        if (obj.isMobile) {
-          this.target = obj
-        } else {
-          obj.onPointerDown(event)
-        }
-      }
-    }
-  }
-
-  this.onPointerMove = function (event) {
-    if (this.target === null) return
-
-    this.target.onPointerMove(event)
-  }
-
-  this.onPointerUp = function () {
-    this.target = null
-  }
-
-  this.cvs.addEventListener('pointerdown', this.onPointerDown.bind(this))
-  this.cvs.addEventListener('pointermove', this.onPointerMove.bind(this))
-  window.addEventListener('pointerup', this.onPointerUp.bind(this))
-}('boxCanvas', BOXWIDTH, BOXHEIGHT,
-  [sine, slider, button], [sine, slider, button], [slider, button])
-
-function render () {
-  stage.evolveAll()
-  stage.drawAll()
-
-  window.requestAnimationFrame(render)
+// the slider track shows the whole spectrum, a color stop for every px
+const spectrum = ctx.createLinearGradient(slider.x, 0, slider.x + slider.width, 0)
+for (let state = 0; state <= slider.width; state++) {
+  spectrum.addColorStop(state / slider.width, wavelengthToColor(slider.toWavelength(state)))
 }
 
-render()
+// a click on the slider takes the knob there at once
+makeDraggable(cvs, (event) => {
+  if (slider.isUnder(event)) {
+    slider.move(event)
+    return slider
+  }
+
+  if (button.isUnder(event)) sine.isOnPause = !sine.isOnPause
+
+  return undefined
+})
+
+animate((dt) => {
+  sine.evolveIt(dt)
+
+  // black, the canvas has no transparency
+  ctx.clearRect(0, 0, BOXWIDTH, BOXHEIGHT)
+
+  for (const obj of [sine, slider, button]) {
+    obj.drawIt(ctx)
+  }
+})

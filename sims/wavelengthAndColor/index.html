@@ -1,7 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="uk">
 <head>
-  <title>Wavelength&Color</title>
+  <meta charset='utf-8'>
+  <!-- a phone fits this width to its screen: the canvas with its margins -->
+  <meta name='viewport' content='width=820'>
+  <title>Веселкова</title>
 
   <link rel='icon' type='image/png' href='./sims_logo.png'>
 
@@ -10,19 +13,38 @@
 <body>
 
   <header>
-    <nav>
-      <a class='header-link' id='sims-link' href='../../index.html'>Simulations</a>
-      <a class='header-link' id='about-link' href='../../about/index.html'>About</a>
-    </nav>
-
-      <img id='logo' src='./sims_logo.png' alt='logo' width='59px' height='59px'/>
-
+    <a class='site-title' href='../../index.html'>
+      <img id='logo' src='./sims_logo.png' alt='' width='59' height='59'/>
+      Симуляції
+    </a>
+    <span class='sim-name'>/ Веселкова</span>
   </header>
 
   <div id='canvas-div'>
     <canvas id='boxCanvas'></canvas>
   </div>
 
-  <script src='js/main.js'></script>
+  <div class='about'>
+    <p>
+      Колір світла, як ми його сприймаємо, залежить від довжини хвилі.
+      Око бачить хвилі приблизно від 380 до 780 нанометрів -
+      від фіолетового до червоного;
+      коротший ультрафіолет і довше інфрачервоне світло невидимі, тому на краях хвиля чорніє.
+      Усі хвилі світла біжать з однаковою швидкістю, тож коротша хвиля коливається частіше.
+    </p>
+    <p>
+      Потягніть повзунок або натисніть по ньому, щоб вибрати довжину хвилі;
+      число ліворуч - довжина в нанометрах.
+      Кнопка праворуч - пауза і старт.
+    </p>
+  </div>
+
+  <footer>
+    Сайт Владислава Карпенка · @karpych1717<br>
+    Репозиторій цього проєкту: <a href='https://github.com/karpych1717/simulations'>GitHub</a><br>
+    Овечки запозичені у проєкту <a href='https://github.com/Adrianotiger/web-esheep'>web-esheep</a>
+  </footer>
+
+  <script type='module' src='js/main.js'></script>
 </body>
 </html>

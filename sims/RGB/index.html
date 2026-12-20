@@ -1,27 +1,49 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="uk">
 <head>
-  <title>RGB</title>
+  <meta charset='utf-8'>
+  <!-- a phone fits this width to its screen: the canvas with its margins -->
+  <meta name='viewport' content='width=770'>
+  <title>Кольорова</title>
 
   <link rel='icon' type='image/png' href='./sims_logo.png'>
 
   <link rel='stylesheet' type='text/css' href='../../styles.css'>
 
-  <script type='module' src='js/core.js'></script>
   <script type='module' src='js/main.js'></script>
 </head>
 <body>
   <header>
-    <nav>
-      <a class='header-link' href='../../index.html'>Simulations</a>
-      <a class='header-link' href='../../about/index.html'>About</a>
-    </nav>
-
-      <img id='logo' src='./sims_logo.png' alt='logo' width='59px' height='59px'/>
+    <a class='site-title' href='../../index.html'>
+      <img id='logo' src='./sims_logo.png' alt='' width='59' height='59'/>
+      Симуляції
+    </a>
+    <span class='sim-name'>/ Кольорова</span>
   </header>
 
   <div id='canvas-div'>
     <canvas id='boxCanvas'></canvas>
   </div>
+
+  <div class='about'>
+    <p>
+      Кожен колір на екрані складається з трьох:
+      червоного, зеленого й синього.
+      Середнє коло змішує сусідні сектори зовнішнього, а центр — усі три.
+      Коли кола крутяться дуже швидко, око не встигає розрізнити сектори, і вони зливаються в один колір.
+    </p>
+    <p>
+      Дев'ять повзунків праворуч задають яскравість червоного, зеленого й синього в кожному секторі,
+      по рядку на сектор.
+      Високий повзунок ліворуч від них задає швидкість обертання в градусах за кадр.
+      Жовте число — кількість кадрів за секунду (може відрізнятись на різних пристроях).
+    </p>
+  </div>
+
+  <footer>
+    Сайт Владислава Карпенка · @karpych1717<br>
+    Репозиторій цього проєкту: <a href='https://github.com/karpych1717/simulations'>GitHub</a><br>
+    Овечки запозичені у проєкту <a href='https://github.com/Adrianotiger/web-esheep'>web-esheep</a>
+  </footer>
 </body>
 </html>

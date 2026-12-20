@@ -1,25 +1,26 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="uk">
 <head>
-  <title>Black hole</title>
+  <meta charset='utf-8'>
+  <!-- a phone fits this width to its screen: the canvas with its margins -->
+  <meta name='viewport' content='width=710'>
+  <title>Гравітаційна</title>
 
   <link rel='icon' type='image/png' href='./sims_logo.png'>
 
   <link rel='stylesheet' type='text/css' href='../../styles.css'>
   <link rel='stylesheet' type='text/css' href='./styles.css'>
 
-  <script defer type='module' src='./js/main.js'></script>
+  <script type='module' src='./js/main.js'></script>
 </head>
 <body>
 
   <header>
-    <nav>
-      <a class='header-link' id='sims-link' href='../../index.html'>Simulations</a>
-      <a class='header-link' id='about-link' href='../../about/index.html'>About</a>
-    </nav>
-
-      <img id='logo' src='./sims_logo.png' alt='logo' width='59px' height='59px'/>
-
+    <a class='site-title' href='../../index.html'>
+      <img id='logo' src='./sims_logo.png' alt='' width='59' height='59'/>
+      Симуляції
+    </a>
+    <span class='sim-name'>/ Гравітаційна</span>
   </header>
   
   <div id='canvas-div'>
@@ -28,5 +29,27 @@
       <canvas id='draw-canvas'></canvas>
     </div>
   </div>
+
+  <div class='about'>
+    <p>
+      Будь-яке фізичне тіло має свій гравітаційний радіус який залежить від маси,
+      він позначений білим кольором.
+      Якщо стиснути об'єкт до розмірів менших за цей радіус - той стає чорною дірою
+      і зникає за горизонтом подій, звідки не виходить навіть світло.
+    </p>
+    <p>
+      Гравітація також викривлює світло туманності позаду.
+    </p>
+    <p>
+      Повзунок r контролює фактичний розмір, m - контролює масу.
+      Зменште r або збільште m, і тіло стане чорною дірою.
+    </p>
+  </div>
+
+  <footer>
+    Сайт Владислава Карпенка · @karpych1717<br>
+    Репозиторій цього проєкту: <a href='https://github.com/karpych1717/simulations'>GitHub</a><br>
+    Овечки запозичені у проєкту <a href='https://github.com/Adrianotiger/web-esheep'>web-esheep</a>
+  </footer>
 </body>
 </html>

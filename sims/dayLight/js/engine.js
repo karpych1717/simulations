@@ -1,191 +1,116 @@
-//sprites
-const sunPic = new Image();
-const dayPic    = new Image();
-const nightPic  = new Image();
+import { setupCanvas } from '../../common/canvas.js'
+import { animate } from '../../common/clock.js'
+import { makeDraggable } from '../../common/pointer.js'
+import { Slider, grabSlider } from '../../common/slider.js'
 
-sunPic.src   = './img/theSun.png';
-dayPic.src   = './img/day.png';
-nightPic.src = './img/night.png';
-
-
-//canvas to rotate the planet
-const shaded_planet_cvs = document.createElement('canvas');
-const shaded_planet_ctx = shaded_planet_cvs.getContext('2d');
-
-shaded_planet_cvs.width  = 70;
-shaded_planet_cvs.height = 70;
-
-
-const day_planet_cvs = document.createElement('canvas');
-const day_planet_ctx = day_planet_cvs.getContext('2d');
-
-day_planet_cvs.width  = 70;
-day_planet_cvs.height = 70;
-
-
-const night_planet_cvs = document.createElement('canvas');
-const night_planet_ctx = night_planet_cvs.getContext('2d');
-
-night_planet_cvs.width  = 70;
-night_planet_cvs.height = 70;
-
-
-
-//canvas
-const cvs = document.getElementById('boxCanvas');
-const ctx = cvs.getContext('2d', {alpha: false});
-
-const pre_cvs = document.createElement("canvas");
-const pre_ctx = pre_cvs.getContext('2d');
-
-const BoxHeight = 500;
-const BoxWidth  = 500;
-
-
-cvs.height = BoxHeight;
-cvs.width  = BoxWidth;
-
-pre_cvs.height = BoxHeight;
-pre_cvs.width  = BoxWidth;
-
-pre_ctx.lineWidth = 7;
-pre_ctx.strokeStyle = 'white';
-
-pre_ctx.font = '40px serif';
-
-
-//speed
-let flySpeed = 0.5;
-let rotSpeed = 0.5;
-
-const flySpeedRange = document.getElementById('flySpeed');
-const rotSpeedRange = document.getElementById('rotSpeed');
-
-flySpeedRange.value = flySpeed;
-rotSpeedRange.value = rotSpeed;
-
-flySpeedRange.oninput = () => {
-    flySpeed = flySpeedRange.value;
-};
-
-rotSpeedRange.oninput = () => {
-    rotSpeed = rotSpeedRange.value;
-};
-
-
-//functions
-function drawTheSun(ctx) {
-    ctx.drawImage(sunPic,
-                  BoxWidth  / 2 - sunPic.naturalWidth  / 2,
-                  BoxHeight / 2 - sunPic.naturalHeight / 2 );
-};
-
-function drawPlanet(ctx, flyAngle = 0, rotAngle = 0) {
-    ctx.translate(BoxWidth  / 2 + 185 * Math.cos(flyAngle),
-                  BoxHeight / 2 - 185 * Math.sin(flyAngle));
-
-    ctx.rotate(-rotAngle);
-
-    ctx.drawImage(dayPic, -dayPic.naturalWidth  / 2, -dayPic.naturalHeight / 2);
-
-    ctx.rotate(rotAngle);
-
-    ctx.translate(-BoxWidth  / 2 - 185 * Math.cos(flyAngle),
-                  -BoxHeight / 2 + 185 * Math.sin(flyAngle));
-};
-
-function drawShadedPlanet(ctx, flyAngle = 0, rotAngle = 0) {
-    shaded_planet_ctx.fillStyle = 'black';
-    shaded_planet_ctx.fillRect(0, 0, 70, 70);
-
-
-    shaded_planet_ctx.translate(35, 35);
-    shaded_planet_ctx.rotate(-flyAngle);
-    shaded_planet_ctx.translate(-35, -35);
-
-
-    day_planet_ctx.translate(35, 35);
-    day_planet_ctx.rotate(-rotAngle + flyAngle);
-    day_planet_ctx.translate(-35, -35);
-
-    day_planet_ctx.drawImage(dayPic, 0, 0);
-
-    day_planet_ctx.translate(35, 35);
-    day_planet_ctx.rotate(rotAngle - flyAngle);
-    day_planet_ctx.translate(-35, -35);
-
-
-    night_planet_ctx.translate(35, 35);
-    night_planet_ctx.rotate(-rotAngle + flyAngle);
-    night_planet_ctx.translate(-35, -35);
-
-    night_planet_ctx.drawImage(nightPic, 0, 0);
-
-    night_planet_ctx.translate(35, 35);
-    night_planet_ctx.rotate(rotAngle - flyAngle);
-    night_planet_ctx.translate(-35, -35);
-
-
-    shaded_planet_ctx.drawImage(day_planet_cvs,    0, 0, 35, 70,  0, 0, 35, 70);
-    shaded_planet_ctx.drawImage(night_planet_cvs, 35, 0, 35, 70, 35, 0, 35, 70);
-
-    shaded_planet_ctx.translate(35, 35);
-    shaded_planet_ctx.rotate(flyAngle);
-    shaded_planet_ctx.translate(-35, -35);
-
-    ctx.drawImage(shaded_planet_cvs,
-                  BoxWidth  / 2 + 185 * Math.cos(flyAngle) - dayPic.naturalWidth   / 2,
-                  BoxHeight / 2 - 185 * Math.sin(flyAngle) - dayPic.naturalHeight  / 2);
+function loadImage (src) {
+  const image = new window.Image()
+  image.src = src
+  return image
 }
 
+const sunPic = loadImage('./img/theSun.png')
+const dayPic = loadImage('./img/day.png')
+const nightPic = loadImage('./img/night.png')
 
+const BOX_WIDTH = 500
+const BOX_HEIGHT = 500
 
-//state init
-const flyConst = 0.002;
-const rotConst = 0.004;
+// the speed sliders right of the picture, spaced evenly
+const PANEL_WIDTH = 85
 
-let flyAngle = 0;
-let rotAngle = 0;
+// the Sun is in the center
+const CX = BOX_WIDTH / 2
+const CY = BOX_HEIGHT / 2
 
-let current_time  = new Date().getTime();
-let previous_time = 0;
-let dt            = 0;
+const ORBIT_RADIUS = 185
 
+// the planet pictures are square
+const PLANET_SIZE = 70
+const HALF = PLANET_SIZE / 2
 
-//render function
-function render() {
-    previous_time = current_time;
+const { cvs, ctx } = setupCanvas('boxCanvas', BOX_WIDTH + PANEL_WIDTH, BOX_HEIGHT, { alpha: false })
 
-    current_time = new Date().getTime();
-    dt = current_time - previous_time;
+function planetCanvas () {
+  const cvs = document.createElement('canvas')
+  cvs.width = PLANET_SIZE
+  cvs.height = PLANET_SIZE
 
-    flyAngle += flyConst * flySpeed * dt;
-    rotAngle += rotConst * rotSpeed * dt;
-
-    if (flyAngle > 2 * Math.PI) {
-        flyAngle -= 2 * Math.PI;
-    }
-
-    if (rotAngle > 2 * Math.PI) {
-        rotAngle -= 2 * Math.PI;
-    }
-
-
-    pre_ctx.fillStyle = 'black';
-    pre_ctx.fillRect(0, 0, BoxWidth, BoxHeight);
-
-    
-    //drawPlanet(pre_ctx, flyAngle, rotAngle);
-    drawShadedPlanet(pre_ctx, flyAngle, rotAngle);
-
-    drawTheSun(pre_ctx);
-
-    
-    ctx.drawImage(pre_cvs, 0, 0);
-
-    requestAnimationFrame(render);
+  return cvs.getContext('2d')
 }
 
+const dayCTX = planetCanvas()
+const nightCTX = planetCanvas()
+const shadedCTX = planetCanvas()
 
-//here we are
-render();
+// angular speeds, rad/s: Ω on the orbit, ω around the axis;
+// the value above a slider and the label under it need the space at the ends
+const speed = { min: 0, y: 34, height: BOX_HEIGHT - 72, showValue: true }
+
+const flySlider = new Slider({ ...speed, max: 2, step: 0.1, value: 1, x: BOX_WIDTH + 6, color: 'Goldenrod', label: 'Ω' })
+const rotSlider = new Slider({ ...speed, max: 4, step: 0.2, value: 2, x: BOX_WIDTH + 45, color: 'DodgerBlue', label: 'ω' })
+
+const sliders = [flySlider, rotSlider]
+
+makeDraggable(cvs, grabSlider(sliders))
+
+// the angle of the planet on the orbit, counterclockwise from the right,
+// and the angle it has turned around its axis
+let flyAngle = 0
+let rotAngle = 0
+
+// the picture turned around its center
+function drawTurned (ctx, picture, angle) {
+  ctx.clearRect(0, 0, PLANET_SIZE, PLANET_SIZE)
+
+  ctx.save()
+  ctx.translate(HALF, HALF)
+  ctx.rotate(angle)
+  ctx.drawImage(picture, -HALF, -HALF)
+  ctx.restore()
+}
+
+// the side facing the Sun is the day picture, the other side is the night one:
+// turned so that the Sun is on the left, the planet is cut in half
+function drawShadedPlanet () {
+  drawTurned(dayCTX, dayPic, flyAngle - rotAngle)
+  drawTurned(nightCTX, nightPic, flyAngle - rotAngle)
+
+  shadedCTX.fillStyle = 'black'
+  shadedCTX.fillRect(0, 0, PLANET_SIZE, PLANET_SIZE)
+
+  shadedCTX.save()
+  shadedCTX.translate(HALF, HALF)
+  shadedCTX.rotate(-flyAngle)
+  shadedCTX.translate(-HALF, -HALF)
+
+  shadedCTX.drawImage(dayCTX.canvas, 0, 0, HALF, PLANET_SIZE, 0, 0, HALF, PLANET_SIZE)
+  shadedCTX.drawImage(nightCTX.canvas, HALF, 0, HALF, PLANET_SIZE, HALF, 0, HALF, PLANET_SIZE)
+
+  shadedCTX.restore()
+
+  ctx.drawImage(shadedCTX.canvas,
+    CX + ORBIT_RADIUS * Math.cos(flyAngle) - HALF,
+    CY - ORBIT_RADIUS * Math.sin(flyAngle) - HALF
+  )
+}
+
+function drawTheSun () {
+  ctx.drawImage(sunPic, CX - sunPic.naturalWidth / 2, CY - sunPic.naturalHeight / 2)
+}
+
+animate((dt) => {
+  // the speeds are in rad/s, dt is in ms
+  flyAngle = (flyAngle + flySlider.value * dt / 1000) % (2 * Math.PI)
+  rotAngle = (rotAngle + rotSlider.value * dt / 1000) % (2 * Math.PI)
+
+  ctx.fillStyle = 'black'
+  ctx.fillRect(0, 0, BOX_WIDTH + PANEL_WIDTH, BOX_HEIGHT)
+
+  drawShadedPlanet()
+  drawTheSun()
+
+  for (const slider of sliders) {
+    slider.drawIt(ctx)
+  }
+})

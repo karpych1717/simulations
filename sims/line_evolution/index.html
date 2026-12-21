@@ -2,9 +2,22 @@
 <html lang="uk">
 <head>
   <meta charset='utf-8'>
-  <!-- a phone fits this width to its screen: the canvas with its margins -->
-  <meta name='viewport' content='width=855'>
+  <!-- a phone fits this width to its screen: the canvas with its margins; ../common/layout.js sets it for the shape of the screen -->
+  <meta name='viewport' content='width=800'>
   <title>Еволюційна</title>
+
+  <!-- the preview of a link to this page in messengers and social networks -->
+  <meta name='description' content='Природний відбір на прикладі кривих: покоління за поколінням суми синусів і косинусів підлаштовуються під точки.'>
+  <meta property='og:type' content='website'>
+  <meta property='og:locale' content='uk_UA'>
+  <meta property='og:site_name' content='Симуляції'>
+  <meta property='og:title' content='Еволюційна'>
+  <meta property='og:description' content='Природний відбір на прикладі кривих: покоління за поколінням суми синусів і косинусів підлаштовуються під точки.'>
+  <meta property='og:url' content='https://karpych1717.github.io/simulations/sims/line_evolution/'>
+  <meta property='og:image' content='https://karpych1717.github.io/simulations/sims/line_evolution/face.png'>
+  <meta property='og:image:width' content='500'>
+  <meta property='og:image:height' content='500'>
+  <meta name='twitter:card' content='summary'>
 
   <link rel='icon' type='image/png' href='./sims_logo.png'>
 
@@ -23,13 +36,13 @@
   </header>
 
   <div id='canvas-div'>
-    <canvas id='boxCanvas'></canvas>
+    <canvas id='boxCanvas' width='430' height='430'></canvas>
   </div>
 
   <div class='about'>
     <p>
       Природний відбір на прикладі кривих.
-      Двадцять кольорових кривих, кожна з яких — сума синусоїд (ряд Фур'є),
+      Двадцять кольорових кривих, кожна з яких — сума синусів і косинусів (ряд Фур'є),
       намагаються пройти через бірюзові точки.
       У кожному поколінні шість найвлучніших стають батьками,
       а їхні нащадки змішують батьківські коефіцієнти й випадково трохи змінюються — мутують.
@@ -39,9 +52,9 @@
       Тягніть точки вгору чи вниз або проведіть по них, не відпускаючи,
       щоб намалювати нову форму.
       +1, +10 і +99 — прожити стільки поколінь;
-      Chaos 0 — почати з рівних кривих;
-      Chaos 99 — 99 мутацій без відбору;
-      Reset — усе спочатку.
+      кнопка з рівною лінією — почати з рівних кривих;
+      з кольоровими хвилями — 99 мутацій без відбору;
+      з круговою стрілкою — усе спочатку.
       Повзунки: % — шанс мутації,
       S — її розмір,
       N — кількість синусоїд у ряді.

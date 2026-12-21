@@ -1,8 +1,9 @@
 import { setupCanvas } from '../../common/canvas.js'
 import { animate } from '../../common/clock.js'
+import { fitToScreen } from '../../common/layout.js'
 import { makeDraggable } from '../../common/pointer.js'
 import { collide, bounceOffWalls } from '../../common/collisions.js'
-import { drawPauseIcon } from '../../common/pauseIcon.js'
+import { drawPauseIcon } from '../../common/pause_icon.js'
 
 function loadImage (src) {
   const image = new window.Image()
@@ -17,38 +18,56 @@ const BOX_WIDTH = 500
 const BOX_HEIGHT = 500
 const BALL_RADIUS = 25
 
-const box = { left: 0, top: 0, right: BOX_WIDTH, bottom: BOX_HEIGHT }
+// the box in a frame, with a margin around it; from the box to the panel,
+// the copy that is not shown stays beyond the canvas border (see layout.js)
+const PADDING = 10
+const GAP = PADDING + 3
+
+const box = { left: PADDING, top: PADDING, right: PADDING + BOX_WIDTH, bottom: PADDING + BOX_HEIGHT }
 
 const inBox = (x, y) => x >= box.left && x <= box.right && y >= box.top && y <= box.bottom
+
+function drawBox (ctx) {
+  ctx.strokeStyle = 'darkCyan'
+  ctx.lineWidth = 1
+  ctx.strokeRect(box.left, box.top, BOX_WIDTH, BOX_HEIGHT)
+}
 
 const clamp = (value, min, max) => Math.min(Math.max(value, min), max)
 
 const PANEL_WIDTH = BOX_WIDTH / 4
 
-// a part of the column right of the box
+// a part of the column right of the box, from the given point down,
+// and its copy for a portrait screen: the same part of the row under
+// the box, from the given point to the right
 class Panel {
-  constructor (top, height, drawPicture) {
-    this.left = BOX_WIDTH
-    this.top = top
-    this.width = PANEL_WIDTH
-    this.height = height
+  constructor (from, length, drawPicture) {
+    this.places = [
+      { left: box.right + GAP, top: box.top + from, width: PANEL_WIDTH, height: length },
+      { left: box.left + from, top: box.bottom + GAP, width: length, height: PANEL_WIDTH }
+    ]
 
     this.drawPicture = drawPicture
   }
 
   contains (x, y) {
-    return x >= this.left && x <= this.left + this.width && y >= this.top && y <= this.top + this.height
+    return this.places.some(({ left, top, width, height }) =>
+      x >= left && x <= left + width && y >= top && y <= top + height
+    )
   }
 
   drawIt (ctx) {
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.08)'
-    ctx.fillRect(this.left, this.top, this.width, this.height)
-
-    this.drawPicture(ctx, this.left + this.width / 2, this.top + this.height / 2)
-
     ctx.strokeStyle = 'darkCyan'
     ctx.lineWidth = 1
-    ctx.strokeRect(this.left, this.top, this.width, this.height)
+
+    for (const { left, top, width, height } of this.places) {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.08)'
+      ctx.fillRect(left, top, width, height)
+
+      this.drawPicture(ctx, left + width / 2, top + height / 2)
+
+      ctx.strokeRect(left, top, width, height)
+    }
   }
 }
 
@@ -166,17 +185,22 @@ class Cue extends Ball {
   }
 }
 
-const cue = new Cue(grayPic, BALL_RADIUS, 250, 250, 0, 0)
+const cue = new Cue(grayPic, BALL_RADIUS, box.left + 250, box.top + 250, 0, 0)
 
 const balls = [
   cue,
-  new Ball(violetPic, BALL_RADIUS, 150, 250, 0, 0)
+  new Ball(violetPic, BALL_RADIUS, box.left + 150, box.top + 250, 0, 0)
 ]
 
 // the ball being dragged, it is a wall for the others
 let held = null
 
-const { cvs, ctx } = setupCanvas('boxCanvas', BOX_WIDTH + PANEL_WIDTH, BOX_HEIGHT)
+const LANDSCAPE = [box.right + GAP + PANEL_WIDTH + PADDING, box.bottom + PADDING]
+const PORTRAIT = [box.right + PADDING, box.bottom + GAP + PANEL_WIDTH + PADDING]
+
+const { cvs, ctx } = setupCanvas('boxCanvas', ...LANDSCAPE)
+
+fitToScreen({ canvases: [cvs], landscape: LANDSCAPE, portrait: PORTRAIT })
 
 makeDraggable(cvs, (event) => {
   // no ball can be over the button: outside the box they disappear
@@ -230,6 +254,7 @@ animate((dt) => {
 
   ctx.clearRect(0, 0, cvs.width, cvs.height)
 
+  drawBox(ctx)
   zone.drawIt(ctx)
   pauseButton.drawIt(ctx)
 

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset='utf-8'>
+  <!-- a phone fits this width to its screen: the canvas with its margins; ../common/layout.js sets it for the shape of the screen -->
+  <meta name='viewport' content='width=780'>
+  <title>Кольорова</title>
+
+  <!-- the preview of a link to this page in messengers and social networks -->
+  <meta name='description' content='Кожен колір на екрані складається з трьох: червоного, зеленого й синього. Коли кола крутяться дуже швидко, сектори зливаються в один колір.'>
+  <meta property='og:type' content='website'>
+  <meta property='og:locale' content='uk_UA'>
+  <meta property='og:site_name' content='Симуляції'>
+  <meta property='og:title' content='Кольорова'>
+  <meta property='og:description' content='Кожен колір на екрані складається з трьох: червоного, зеленого й синього. Коли кола крутяться дуже швидко, сектори зливаються в один колір.'>
+  <meta property='og:url' content='https://karpych1717.github.io/simulations/sims/rgb/'>
+  <meta property='og:image' content='https://karpych1717.github.io/simulations/sims/rgb/face.png'>
+  <meta property='og:image:width' content='500'>
+  <meta property='og:image:height' content='500'>
+  <meta name='twitter:card' content='summary'>
+
+  <link rel='icon' type='image/png' href='./sims_logo.png'>
+
+  <link rel='stylesheet' type='text/css' href='../../styles.css'>
+
+  <script type='module' src='js/main.js'></script>
+</head>
+<body>
+  <header>
+    <a class='site-title' href='../../index.html'>
+      <img id='logo' src='./sims_logo.png' alt='' width='59' height='59'/>
+      Симуляції
+    </a>
+    <span class='sim-name'>/ Кольорова</span>
+  </header>
+
+  <div id='canvas-div'>
+    <canvas id='boxCanvas' width='500' height='500'></canvas>
+  </div>
+
+  <div class='about'>
+    <p>
+      Кожен колір на екрані складається з трьох:
+      червоного, зеленого й синього.
+      Середнє коло змішує сусідні сектори зовнішнього, а центр — усі три.
+      Коли кола крутяться дуже швидко, око не встигає розрізнити сектори, і вони зливаються в один колір.
+    </p>
+    <p>
+      Дев'ять коротких повзунків задають яскравість червоного, зеленого й синього в кожному секторі,
+      по трійці на сектор.
+      Довгий повзунок задає швидкість обертання в градусах за кадр.
+      Жовте число — кількість кадрів за секунду (може відрізнятись на різних пристроях).
+    </p>
+  </div>
+
+  <footer>
+    Сайт Владислава Карпенка · @karpych1717<br>
+    Репозиторій цього проєкту: <a href='https://github.com/karpych1717/simulations'>GitHub</a><br>
+    Овечки запозичені у проєкту <a href='https://github.com/Adrianotiger/web-esheep'>web-esheep</a>
+  </footer>
+</body>
+</html>

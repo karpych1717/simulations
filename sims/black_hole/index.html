@@ -2,9 +2,22 @@
 <html lang="uk">
 <head>
   <meta charset='utf-8'>
-  <!-- a phone fits this width to its screen: the canvas with its margins -->
-  <meta name='viewport' content='width=710'>
+  <!-- a phone fits this width to its screen: the canvas with its margins; ../common/layout.js sets it for the shape of the screen -->
+  <meta name='viewport' content='width=780'>
   <title>Гравітаційна</title>
+
+  <!-- the preview of a link to this page in messengers and social networks -->
+  <meta name='description' content='Тіло, стиснуте менше за свій гравітаційний радіус, стає чорною дірою. Гравітація також викривлює світло позаду.'>
+  <meta property='og:type' content='website'>
+  <meta property='og:locale' content='uk_UA'>
+  <meta property='og:site_name' content='Симуляції'>
+  <meta property='og:title' content='Гравітаційна'>
+  <meta property='og:description' content='Тіло, стиснуте менше за свій гравітаційний радіус, стає чорною дірою. Гравітація також викривлює світло позаду.'>
+  <meta property='og:url' content='https://karpych1717.github.io/simulations/sims/black_hole/'>
+  <meta property='og:image' content='https://karpych1717.github.io/simulations/sims/black_hole/face.png'>
+  <meta property='og:image:width' content='500'>
+  <meta property='og:image:height' content='500'>
+  <meta name='twitter:card' content='summary'>
 
   <link rel='icon' type='image/png' href='./sims_logo.png'>
 
@@ -25,24 +38,38 @@
   
   <div id='canvas-div'>
     <div id='canvas-wrapper'>
-      <canvas id='back-canvas'></canvas>
-      <canvas id='draw-canvas'></canvas>
+      <canvas id='back-canvas' width='500' height='500'></canvas>
+      <canvas id='draw-canvas' width='500' height='500'></canvas>
     </div>
   </div>
 
   <div class='about'>
     <p>
-      Будь-яке фізичне тіло має свій гравітаційний радіус який залежить від маси,
-      він позначений білим кольором.
+      Будь-яке фізичне тіло має свій гравітаційний радіус який залежить від маси.
       Якщо стиснути об'єкт до розмірів менших за цей радіус - той стає чорною дірою
       і зникає за горизонтом подій, звідки не виходить навіть світло.
     </p>
     <p>
-      Гравітація також викривлює світло туманності позаду.
+      На фоні - зображення, отримані з допомогою телескопа Габбл:
+      <a
+        href='https://science.nasa.gov/asset/hubble/hubbles-sharpest-view-of-the-orion-nebula/'
+      >туманність Оріона</a>,
+      <a
+        href='https://science.nasa.gov/asset/hubble/pismis-24-and-ngc-6357/'
+      >скупчення Пісміс 24 у туманності NGC 6357</a>
+      та
+      <a
+        href='https://science.nasa.gov/asset/hubble/hubble-extreme-deep-field-xdf/'
+      >невелика ділянка космосу в сузір'ї Піч</a>.
     </p>
     <p>
-      Повзунок r контролює фактичний розмір, m - контролює масу.
-      Зменште r або збільште m, і тіло стане чорною дірою.
+      Повзунок r контролює фактичний розмір,
+      m - масу.
+      Повзунок k контролює видиму силу викривлення світла,
+      що залежить від відстаней між спостерігачем, лінзуючим об'єктом та предметами,
+      світло від яких проходить повз лінзу.
+      Кнопки внизу праворуч змінюють фон: одне з трьох зображень
+      або сітка.
     </p>
   </div>
 

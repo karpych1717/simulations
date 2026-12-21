@@ -2,9 +2,22 @@
 <html lang="uk">
 <head>
   <meta charset='utf-8'>
-  <!-- a phone fits this width to its screen: the canvas with its margins -->
-  <meta name='viewport' content='width=730'>
+  <!-- a phone fits this width to its screen: the canvas with its margins; ../common/layout.js sets it for the shape of the screen -->
+  <meta name='viewport' content='width=745'>
   <title>Електрична</title>
+
+  <!-- the preview of a link to this page in messengers and social networks -->
+  <meta name='description' content='Електричне поле точкових зарядів: однойменні заряди відштовхуються, різнойменні притягуються.'>
+  <meta property='og:type' content='website'>
+  <meta property='og:locale' content='uk_UA'>
+  <meta property='og:site_name' content='Симуляції'>
+  <meta property='og:title' content='Електрична'>
+  <meta property='og:description' content='Електричне поле точкових зарядів: однойменні заряди відштовхуються, різнойменні притягуються.'>
+  <meta property='og:url' content='https://karpych1717.github.io/simulations/sims/charges_and_field/'>
+  <meta property='og:image' content='https://karpych1717.github.io/simulations/sims/charges_and_field/face.png'>
+  <meta property='og:image:width' content='500'>
+  <meta property='og:image:height' content='500'>
+  <meta name='twitter:card' content='summary'>
 
   <link rel='icon' type='image/png' href='./sims_logo.png'>
 
@@ -21,7 +34,7 @@
   </header>
 
   <div id='canvas-div'>
-    <canvas id='boxCanvas'></canvas>
+    <canvas id='boxCanvas' width='520' height='520'></canvas>
   </div>
   
 
@@ -34,8 +47,8 @@
       однойменні відштовхуються, різнойменні притягуються.
     </p>
     <p>
-      Перетягуйте заряди з панелі праворуч у поле й пересувайте їх там.
-      Нижня кнопка — пауза і старт.
+      Перетягуйте заряди з панелі в поле й пересувайте їх там.
+      Кнопка внизу праворуч — пауза і старт.
     </p>
   </div>
 

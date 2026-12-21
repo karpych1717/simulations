@@ -2,18 +2,27 @@
 const WIDTH = 500
 const HEIGHT = 500
 
-// scene center, where the black hole sits
-const CX = WIDTH / 2
-const CY = HEIGHT / 2
+// the scene is in a frame with a margin around it, as in the other
+// simulations; the panel is right of it, and its copy for a portrait screen
+// under it: the gap keeps the copy that is not shown beyond the canvas
+// border (see layout.js)
+const PADDING = 10
+const GAP = PADDING + 3
+// three slider frames, 5 px between them
+const PANEL_WIDTH = 112
 
-// both pictures, the nebula and the noise, are pixelated with 4x4 blocks
-const BLOCK = 4
+// scene center on the canvases, where the black hole sits
+const CX = PADDING + WIDTH / 2
+const CY = PADDING + HEIGHT / 2
 
-// control panel on the right side of the canvas
-const PANEL_WIDTH = 85
-const CVS_WIDTH = WIDTH + PANEL_WIDTH
+// the canvases: the scene with the panel right of it or under it
+const LANDSCAPE = [PADDING + WIDTH + GAP + PANEL_WIDTH + PADDING, PADDING + HEIGHT + PADDING]
+const PORTRAIT = [PADDING + WIDTH + PADDING, PADDING + HEIGHT + GAP + PANEL_WIDTH + PADDING]
+
+// the noise is pixelated with 2x2 blocks
+const BLOCK = 2
 
 // frame interval, ms
 const DT = 33
 
-export { WIDTH, HEIGHT, CX, CY, BLOCK, CVS_WIDTH, DT }
+export { WIDTH, HEIGHT, PADDING, GAP, PANEL_WIDTH, CX, CY, LANDSCAPE, PORTRAIT, BLOCK, DT }

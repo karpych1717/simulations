@@ -135,6 +135,10 @@ footer > a {
   color: rgba(149, 176, 224, 0.85);
 }
 
+.about a {
+  color: #95b0e0;
+}
+
 /* a phone shows a simulation page about half its size */
 @media (pointer: coarse) {
   .about {

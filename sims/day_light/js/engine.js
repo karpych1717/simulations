@@ -1,5 +1,6 @@
 import { setupCanvas } from '../../common/canvas.js'
 import { animate } from '../../common/clock.js'
+import { fitToScreen } from '../../common/layout.js'
 import { makeDraggable } from '../../common/pointer.js'
 import { Slider, grabSlider } from '../../common/slider.js'
 
@@ -9,14 +10,15 @@ function loadImage (src) {
   return image
 }
 
-const sunPic = loadImage('./img/theSun.png')
+const sunPic = loadImage('./img/sun.png')
 const dayPic = loadImage('./img/day.png')
 const nightPic = loadImage('./img/night.png')
 
 const BOX_WIDTH = 500
 const BOX_HEIGHT = 500
 
-// the speed sliders right of the picture, spaced evenly
+// the speed sliders right of the picture, spaced evenly, and their copy
+// for a portrait screen under it (see layout.js)
 const PANEL_WIDTH = 85
 
 // the Sun is in the center
@@ -29,7 +31,12 @@ const ORBIT_RADIUS = 185
 const PLANET_SIZE = 70
 const HALF = PLANET_SIZE / 2
 
-const { cvs, ctx } = setupCanvas('boxCanvas', BOX_WIDTH + PANEL_WIDTH, BOX_HEIGHT, { alpha: false })
+const LANDSCAPE = [BOX_WIDTH + PANEL_WIDTH, BOX_HEIGHT]
+const PORTRAIT = [BOX_WIDTH, BOX_HEIGHT + PANEL_WIDTH]
+
+const { cvs, ctx } = setupCanvas('boxCanvas', ...LANDSCAPE, { alpha: false })
+
+fitToScreen({ canvases: [cvs], landscape: LANDSCAPE, portrait: PORTRAIT })
 
 function planetCanvas () {
   const cvs = document.createElement('canvas')
@@ -44,11 +51,17 @@ const nightCTX = planetCanvas()
 const shadedCTX = planetCanvas()
 
 // angular speeds, rad/s: Ω on the orbit, ω around the axis;
-// the value above a slider and the label under it need the space at the ends
-const speed = { min: 0, y: 34, height: BOX_HEIGHT - 72, showValue: true }
+// the value and the label need the space at the ends: above and under
+// the standing sliders, right and left of the lying ones
+const speed = (i) => ({
+  vertical: { x: BOX_WIDTH + 6 + i * 39, y: 34, length: BOX_HEIGHT - 72 },
+  horizontal: { x: 34, y: BOX_HEIGHT + 6 + i * 39, length: BOX_WIDTH - 80 },
+  min: 0,
+  showValue: true
+})
 
-const flySlider = new Slider({ ...speed, max: 2, step: 0.1, value: 1, x: BOX_WIDTH + 6, color: 'Goldenrod', label: 'Ω' })
-const rotSlider = new Slider({ ...speed, max: 4, step: 0.2, value: 2, x: BOX_WIDTH + 45, color: 'DodgerBlue', label: 'ω' })
+const flySlider = new Slider({ ...speed(0), max: 2, step: 0.1, value: 1, color: 'Goldenrod', label: 'Ω' })
+const rotSlider = new Slider({ ...speed(1), max: 4, step: 0.2, value: 2, color: 'DodgerBlue', label: 'ω' })
 
 const sliders = [flySlider, rotSlider]
 
@@ -58,6 +71,10 @@ makeDraggable(cvs, grabSlider(sliders))
 // and the angle it has turned around its axis
 let flyAngle = 0
 let rotAngle = 0
+
+// the Sun turns around its axis the same way as the planet, rad/s
+const SUN_SPIN = 0.04
+let sunAngle = 0
 
 // the picture turned around its center
 function drawTurned (ctx, picture, angle) {
@@ -96,16 +113,22 @@ function drawShadedPlanet () {
 }
 
 function drawTheSun () {
-  ctx.drawImage(sunPic, CX - sunPic.naturalWidth / 2, CY - sunPic.naturalHeight / 2)
+  ctx.save()
+  ctx.translate(CX, CY)
+  // counterclockwise on the screen, as the planet
+  ctx.rotate(-sunAngle)
+  ctx.drawImage(sunPic, -sunPic.naturalWidth / 2, -sunPic.naturalHeight / 2)
+  ctx.restore()
 }
 
 animate((dt) => {
   // the speeds are in rad/s, dt is in ms
   flyAngle = (flyAngle + flySlider.value * dt / 1000) % (2 * Math.PI)
   rotAngle = (rotAngle + rotSlider.value * dt / 1000) % (2 * Math.PI)
+  sunAngle = (sunAngle + SUN_SPIN * dt / 1000) % (2 * Math.PI)
 
   ctx.fillStyle = 'black'
-  ctx.fillRect(0, 0, BOX_WIDTH + PANEL_WIDTH, BOX_HEIGHT)
+  ctx.fillRect(0, 0, cvs.width, cvs.height)
 
   drawShadedPlanet()
   drawTheSun()

@@ -2,7 +2,7 @@ import { setupCanvas } from '../../common/canvas.js'
 import { animate } from '../../common/clock.js'
 import { makeDraggable } from '../../common/pointer.js'
 import { font } from '../../common/font.js'
-import { drawPauseIcon } from '../../common/pauseIcon.js'
+import { drawPauseIcon } from '../../common/pause_icon.js'
 
 const BOXWIDTH = 700
 const BOXHEIGHT = 500

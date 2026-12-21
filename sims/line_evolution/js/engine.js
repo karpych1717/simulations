@@ -1,5 +1,6 @@
 import { setupCanvas } from '../../common/canvas.js'
-import { Slider } from '../../common/slider.js'
+import { fitToScreen } from '../../common/layout.js'
+import { Slider, grabSlider } from '../../common/slider.js'
 import { font } from '../../common/font.js'
 
 const AXES_X = 15
@@ -124,39 +125,134 @@ function yToNum (coordinate) {
   return (-coordinate + AXES_Y + AXES_HEIGHT / 2) * PIXEL_SIZE
 }
 
-// the buttons are a column right of the axes, as high as the axes
-const BUTTONS_X = AXES_X + AXES_WIDTH + 20
-const BUTTON_WIDTH = 130
-const BUTTON_HEIGHT = 50
-const BUTTON_STEP = 70
+// the axes and the controls are blocks in the same frames: the controls
+// are right of the axes, as high as them, and their copy for a portrait
+// screen is under them, as wide (see layout.js); the controls keep a gap
+// to their frame
+const RIGHT_X = AXES_X + AXES_WIDTH + 20
+const BOTTOM_Y = AXES_Y + AXES_HEIGHT + 20
+const CONTROLS_PADDING = 12
+
+// the frame of a block: a dark cyan line just outside it,
+// 2 px as the border of the canvas
+function drawFrame (ctx, x, y, width, height) {
+  ctx.lineWidth = 2
+  ctx.strokeStyle = 'darkCyan'
+  ctx.strokeRect(x - 1, y - 1, width + 2, height + 2)
+}
+
+// the buttons are a column of squares, as high as the controls block
+// inside, and a row in the copy
+const BUTTON_SIZE = 56
+const BUTTON_STEP = 64
+
+// the button pictures are drawn around the center (cx, cy),
+// in the color of the button text
+const ICON_COLOR = '#95b0e0'
+
+// Chaos 99: the curves mutate into random sums of harmonics;
+// the phases differ, so the harmonics do not all cross at one point
+const HARMONICS = [
+  { periods: 1, amplitude: 13, phase: 0.8, color: '#ff5a5a' },
+  { periods: 2, amplitude: 9, phase: 2.4, color: '#ffd23f' },
+  { periods: 3, amplitude: 5, phase: 4.2, color: '#5ad27a' }
+]
+
+// Chaos 0: all the curves become a flat line, drawn in the green
+// of the harmonics: it suits the cyan points and frames best
+function drawFlatLine (ctx, cx, cy) {
+  ctx.strokeStyle = HARMONICS[2].color
+  ctx.lineWidth = 4
+
+  ctx.beginPath()
+  ctx.moveTo(cx - 18, cy)
+  ctx.lineTo(cx + 18, cy)
+  ctx.stroke()
+}
+
+function drawHarmonics (ctx, cx, cy) {
+  ctx.lineWidth = 3
+
+  for (const { periods, amplitude, phase, color } of HARMONICS) {
+    ctx.strokeStyle = color
+    ctx.beginPath()
+
+    for (let x = -18; x <= 18; x++) {
+      ctx.lineTo(cx + x, cy - amplitude * Math.sin(2 * Math.PI * periods * (x + 18) / 36 + phase))
+    }
+
+    ctx.stroke()
+  }
+}
+
+// Reset: a circular arrow, as for reloading
+function drawCircularArrow (ctx, cx, cy) {
+  const r = 15
+  // clockwise from the right of the top round to its left, a gap at the top
+  const start = -Math.PI / 2 + 0.5
+  const end = start + 2 * Math.PI - 1
+
+  ctx.strokeStyle = ICON_COLOR
+  ctx.fillStyle = ICON_COLOR
+  ctx.lineWidth = 4
+
+  ctx.beginPath()
+  ctx.arc(cx, cy, r, start, end)
+  ctx.stroke()
+
+  // the head at the end, pointing along the arc
+  const px = cx + r * Math.cos(end)
+  const py = cy + r * Math.sin(end)
+  const tx = -Math.sin(end)
+  const ty = Math.cos(end)
+
+  ctx.beginPath()
+  ctx.moveTo(px + 9 * tx, py + 9 * ty)
+  ctx.lineTo(px + 8 * ty, py - 8 * tx)
+  ctx.lineTo(px - 8 * ty, py + 8 * tx)
+  ctx.fill()
+}
 
 class Button {
-  constructor ({ text, y, click }) {
-    this.x = BUTTONS_X
+  constructor ({ text, icon, x, y, click }) {
+    this.x = x
     this.y = y
 
-    this.width = BUTTON_WIDTH
-    this.height = BUTTON_HEIGHT
+    this.width = BUTTON_SIZE
+    this.height = BUTTON_SIZE
 
     this.text = text
+    this.icon = icon
     this.click = click
   }
 
-  // a blocked button has dim text
+  // a blocked button is covered with a transparent dark square
   drawIt (ctx, isBlocked = false) {
-    ctx.lineWidth = 7
-    ctx.strokeStyle = 'darkCyan'
-    ctx.strokeRect(this.x, this.y, this.width, this.height)
-
-    ctx.fillStyle = '#040414'
+    // the color of the slider frames
+    ctx.fillStyle = 'rgb(35, 45, 75)'
     ctx.fillRect(this.x, this.y, this.width, this.height)
 
-    ctx.fillStyle = isBlocked ? '#3e4966' : '#95b0e0'
-    ctx.font = font(25)
-    // from the left, with the same margin on the right
-    ctx.textAlign = 'left'
-    ctx.textBaseline = 'middle'
-    ctx.fillText(this.text, this.x + 10, this.y + this.height / 2, this.width - 20)
+    const cx = this.x + this.width / 2
+    const cy = this.y + this.height / 2
+
+    if (this.icon !== undefined) {
+      ctx.save()
+      ctx.lineCap = 'round'
+      this.icon(ctx, cx, cy)
+      ctx.restore()
+    } else {
+      ctx.fillStyle = ICON_COLOR
+      ctx.font = font(24)
+      // in the middle, at least 8 px from the edges
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.fillText(this.text, cx, cy, this.width - 16)
+    }
+
+    if (isBlocked) {
+      ctx.fillStyle = 'rgba(4, 4, 20, 0.6)'
+      ctx.fillRect(this.x, this.y, this.width, this.height)
+    }
   }
 
   isOverIt (event) {
@@ -172,7 +268,7 @@ let isPointerDown = false
 let target
 let isTargetOn = false
 
-let draggedSlider
+let sliderDrag
 
 // frames left to animate, the buttons do not work meanwhile
 let framesLeft = 0
@@ -196,9 +292,7 @@ const axes = {
   },
 
   drawFrame (ctx) {
-    ctx.lineWidth = 7
-    ctx.strokeStyle = 'darkCyan'
-    ctx.strokeRect(this.x, this.y, this.width, this.height)
+    drawFrame(ctx, this.x, this.y, this.width, this.height)
   },
 
   pointsInit (n = 30) {
@@ -303,16 +397,16 @@ const buttons = [
   { text: '+10', click: () => animate(() => axes.evolve(), 10) },
   { text: '+99', click: () => animate(() => axes.evolve(), 99) },
   {
-    text: 'Chaos 0',
+    icon: drawFlatLine,
     click: () => {
       axes.seriesInit()
 
       axes.generation = 0
     }
   },
-  { text: 'Chaos 99', click: () => animate(() => axes.seriesMutate(), 99) },
+  { icon: drawHarmonics, click: () => animate(() => axes.seriesMutate(), 99) },
   {
-    text: 'Reset',
+    icon: drawCircularArrow,
     click: () => {
       axes.seriesInit()
       axes.pointsInit()
@@ -320,17 +414,29 @@ const buttons = [
       axes.generation = 0
     }
   }
-].map((button, i) => new Button({ ...button, y: AXES_Y + i * BUTTON_STEP }))
+].flatMap((button, i) => [
+  new Button({ ...button, x: RIGHT_X + CONTROLS_PADDING, y: AXES_Y + CONTROLS_PADDING + i * BUTTON_STEP }),
+  new Button({ ...button, x: AXES_X + CONTROLS_PADDING + i * BUTTON_STEP, y: BOTTOM_Y + CONTROLS_PADDING })
+])
 
-// the setting sliders are a row right of the buttons, as high as the axes:
-// the value above a slider and the label under it fit in that height
-const SLIDERS_X = BUTTONS_X + BUTTON_WIDTH + 20
+// the setting sliders are 20 px after the buttons across the block:
+// a row of vertical ones, the value above them (23 px) and the label under
+// them (30 px) fit in the block too; in the copy they lie one under
+// another, the label left of them (30 px), the value right of them (48 px)
+const SLIDERS_FROM = CONTROLS_PADDING + BUTTON_SIZE + 20
 const SLIDER_STEP = 50
 
 const settingSlider = (i, options) => new Slider({
-  x: SLIDERS_X + i * SLIDER_STEP,
-  y: AXES_Y + 25,
-  height: AXES_HEIGHT - 55,
+  vertical: {
+    x: RIGHT_X + SLIDERS_FROM + i * SLIDER_STEP,
+    y: AXES_Y + CONTROLS_PADDING + 23,
+    length: AXES_HEIGHT - 2 * CONTROLS_PADDING - 23 - 30
+  },
+  horizontal: {
+    x: AXES_X + CONTROLS_PADDING + 30,
+    y: BOTTOM_Y + SLIDERS_FROM + i * SLIDER_STEP,
+    length: AXES_WIDTH - 2 * CONTROLS_PADDING - 30 - 48
+  },
   color: 'DarkCyan',
   showValue: true,
   ...options
@@ -342,12 +448,16 @@ const harmonicsSlider = settingSlider(2, { min: 0, max: MAX_HARMONICS, value: 4,
 
 const settingSliders = [chanceSlider, sizeSlider, harmonicsSlider]
 
-// the same margin around everything
-const lastSlider = settingSliders[settingSliders.length - 1]
-const BoxWidth = lastSlider.x + lastSlider.width + AXES_X
-const BoxHeight = AXES_Y + AXES_HEIGHT + AXES_Y
+const grabSettings = grabSlider(settingSliders)
 
-const { cvs, ctx } = setupCanvas('boxCanvas', BoxWidth, BoxHeight)
+// across, the controls end after the last slider frame (34 px),
+// with the same gap to the frame
+const CONTROLS_DEPTH = SLIDERS_FROM + (settingSliders.length - 1) * SLIDER_STEP + 34 + CONTROLS_PADDING
+
+const LANDSCAPE = [RIGHT_X + CONTROLS_DEPTH + AXES_X, AXES_Y + AXES_HEIGHT + AXES_Y]
+const PORTRAIT = [AXES_X + AXES_WIDTH + AXES_X, BOTTOM_Y + CONTROLS_DEPTH + AXES_Y]
+
+const { cvs, ctx } = setupCanvas('boxCanvas', ...LANDSCAPE)
 
 cvs.addEventListener('pointerdown', targetOnClick)
 
@@ -355,59 +465,49 @@ cvs.addEventListener('pointermove', moveByMouse)
 
 window.addEventListener('pointerup', releaseTarget)
 
+// the scene is drawn only on changes
 function render () {
+  ctx.clearRect(0, 0, cvs.width, cvs.height)
+
   axes.drawFrame(ctx)
   axes.drawBoard(ctx)
 
   axes.drawSeries(ctx)
   axes.drawPoints(ctx)
 
-  ctx.clearRect(SLIDERS_X, 0, BoxWidth - SLIDERS_X, BoxHeight)
+  drawFrame(ctx, RIGHT_X, AXES_Y, CONTROLS_DEPTH, AXES_HEIGHT)
+  drawFrame(ctx, AXES_X, BOTTOM_Y, AXES_WIDTH, CONTROLS_DEPTH)
+
+  buttons.forEach(button => button.drawIt(ctx, framesLeft > 0))
   settingSliders.forEach(slider => slider.drawIt(ctx))
 }
 
-function drawButtons () {
-  buttons.forEach(button => button.drawIt(ctx, framesLeft > 0))
-}
-
-drawButtons()
-
-render()
+fitToScreen({ canvases: [cvs], landscape: LANDSCAPE, portrait: PORTRAIT, redraw: render })
 
 // runs the step once a frame for the given number of frames,
 // the buttons are blocked meanwhile
 function animate (step, frames) {
   framesLeft = frames
-  drawButtons()
 
   function frame () {
     step()
-    render()
-
     framesLeft--
 
-    if (framesLeft > 0) {
-      window.requestAnimationFrame(frame)
-    } else {
-      drawButtons()
-    }
+    render()
+
+    if (framesLeft > 0) window.requestAnimationFrame(frame)
   }
 
   frame()
 }
 
-// the scene is drawn only on changes, a click on a slider sets its value at once
-function moveSlider (event) {
-  draggedSlider.move(event)
-  window.requestAnimationFrame(render)
-}
-
 function targetOnClick (event) {
-  // a drag that starts on a slider does not catch the points on its way
-  draggedSlider = settingSliders.find(slider => slider.isUnder(event))
+  // a drag that starts on a slider does not catch the points on its way;
+  // a click on a slider sets its value at once
+  sliderDrag = grabSettings(event)
 
-  if (draggedSlider !== undefined) {
-    moveSlider(event)
+  if (sliderDrag !== undefined) {
+    window.requestAnimationFrame(render)
     return
   }
 
@@ -432,8 +532,9 @@ function targetOnClick (event) {
 }
 
 function moveByMouse (event) {
-  if (draggedSlider !== undefined) {
-    moveSlider(event)
+  if (sliderDrag !== undefined) {
+    sliderDrag.move(event)
+    window.requestAnimationFrame(render)
   } else if (isTargetOn) {
     target.moveTo(target.x, event.offsetY)
     window.requestAnimationFrame(render)
@@ -457,7 +558,7 @@ function moveByMouse (event) {
 // this event can be relative to another element
 function releaseTarget () {
   isPointerDown = false
-  draggedSlider = undefined
+  sliderDrag = undefined
 
   target = undefined
   isTargetOn = false

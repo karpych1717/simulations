@@ -5,10 +5,6 @@
   margin: 10px;
 }
 
-#back-canvas {
-  background-color: #030410;
-}
-
 #draw-canvas {
   position: absolute;
   top: 0;

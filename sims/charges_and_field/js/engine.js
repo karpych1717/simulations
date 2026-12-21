@@ -1,8 +1,9 @@
 import { setupCanvas } from '../../common/canvas.js'
 import { animate } from '../../common/clock.js'
+import { fitToScreen } from '../../common/layout.js'
 import { makeDraggable } from '../../common/pointer.js'
 import { collide, bounceOffWalls } from '../../common/collisions.js'
-import { drawPauseIcon } from '../../common/pauseIcon.js'
+import { drawPauseIcon } from '../../common/pause_icon.js'
 
 function loadImage (src) {
   const image = new window.Image()
@@ -15,7 +16,7 @@ const pictures = {
   negativeBig: loadImage('./img/negative_big.png'),
   positiveSmall: loadImage('./img/positive_small.png'),
   positiveBig: loadImage('./img/positive_big.png'),
-  arrow: loadImage('./img/wArrow.png')
+  arrow: loadImage('./img/arrow.png')
 }
 
 class Rectangle {
@@ -49,8 +50,14 @@ const FIELD_SIZE = 500
 // four ball boxes and the pause button fit the field height
 const PALETTE_SIZE = FIELD_SIZE / 5
 const PADDING = 10
+// from the field to the palette, the copy that is not shown
+// stays beyond the canvas border (see layout.js)
+const GAP = PADDING + 3
 
 const field = new Rectangle(PADDING, PADDING, FIELD_SIZE, FIELD_SIZE)
+
+// across from the field: the palette column, or its copy, the row
+const PALETTE_FROM = PADDING + FIELD_SIZE + GAP
 
 class ChargedBall {
   constructor (x, y, { r, charge, mobile }) {
@@ -82,27 +89,41 @@ class ChargedBall {
 
 const PALETTE_BACK = 'rgba(255, 255, 255, 0.08)'
 
-// the balls to drag into the field
-const palette = [
+// the i-th box of the palette: in the column right of the field, and in its
+// copy for a portrait screen, the row under the field (see layout.js)
+const paletteBoxes = (i) => [
+  new Rectangle(PALETTE_FROM, PADDING + i * PALETTE_SIZE, PALETTE_SIZE, PALETTE_SIZE, PALETTE_BACK),
+  new Rectangle(PADDING + i * PALETTE_SIZE, PALETTE_FROM, PALETTE_SIZE, PALETTE_SIZE, PALETTE_BACK)
+]
+
+const KINDS = [
   { r: 20, charge: -1, mobile: false },
   { r: 20, charge: 1, mobile: false },
   { r: 10, charge: -1, mobile: true },
   { r: 10, charge: 1, mobile: true }
-].map((kind, i) => {
-  const box = new Rectangle(PADDING + FIELD_SIZE, PADDING + i * PALETTE_SIZE, PALETTE_SIZE, PALETTE_SIZE, PALETTE_BACK)
+]
+
+// the balls to drag into the field
+const palette = KINDS.flatMap((kind, i) => paletteBoxes(i).map(box => {
   const sample = new ChargedBall(box.left + PALETTE_SIZE / 2, box.top + PALETTE_SIZE / 2, kind)
 
   return { ...kind, box, sample }
-})
+}))
 
 let isOnPause = false
 
 const pauseButton = {
-  box: new Rectangle(PADDING + FIELD_SIZE, PADDING + palette.length * PALETTE_SIZE, PALETTE_SIZE, PALETTE_SIZE, PALETTE_BACK),
+  boxes: paletteBoxes(KINDS.length),
+
+  contains (x, y) {
+    return this.boxes.some(box => box.contains(x, y))
+  },
 
   drawIt (ctx) {
-    this.box.drawIt(ctx)
-    drawPauseIcon(ctx, this.box.left + PALETTE_SIZE / 2, this.box.top + PALETTE_SIZE / 2, isOnPause)
+    for (const box of this.boxes) {
+      box.drawIt(ctx)
+      drawPauseIcon(ctx, box.left + PALETTE_SIZE / 2, box.top + PALETTE_SIZE / 2, isOnPause)
+    }
   }
 }
 
@@ -248,7 +269,7 @@ function grab (event) {
   const y = event.offsetY
 
   // no ball can be over the button: outside the field they disappear
-  if (pauseButton.box.contains(x, y)) {
+  if (pauseButton.contains(x, y)) {
     isOnPause = !isOnPause
     return undefined
   }
@@ -290,11 +311,12 @@ function grab (event) {
   }
 }
 
-const { cvs, ctx } = setupCanvas(
-  'boxCanvas',
-  PADDING + FIELD_SIZE + PALETTE_SIZE + PADDING,
-  PADDING + FIELD_SIZE + PADDING
-)
+const LANDSCAPE = [PALETTE_FROM + PALETTE_SIZE + PADDING, PADDING + FIELD_SIZE + PADDING]
+const PORTRAIT = [PADDING + FIELD_SIZE + PADDING, PALETTE_FROM + PALETTE_SIZE + PADDING]
+
+const { cvs, ctx } = setupCanvas('boxCanvas', ...LANDSCAPE)
+
+fitToScreen({ canvases: [cvs], landscape: LANDSCAPE, portrait: PORTRAIT })
 
 makeDraggable(cvs, grab)
 

@@ -4,7 +4,6 @@ import { fitToScreen } from '../../common/layout.js'
 import { backCVS, drawCVS, drawCTX } from './canvas_setup.js'
 import { WIDTH, HEIGHT, PADDING, GAP, PANEL_WIDTH, CX, CY, LANDSCAPE, PORTRAIT, DT } from './parameters.js'
 import { lensStep, setLensSource, repaintLens } from './lens.js'
-import { drawNoise } from './noise.js'
 
 const run = () => setInterval(render, DT)
 
@@ -203,7 +202,7 @@ function render () {
   drawCTX.clearRect(0, 0, drawCVS.width, drawCVS.height)
 
   if (isBlackHole) {
-    drawNoiseDisc(grav)
+    drawDisc(grav, holeGradient(grav))
   } else if (hasBody) {
     drawDisc(real, bodyColor)
     if (hasMass) drawCircle(grav, 'white')
@@ -240,14 +239,16 @@ function drawDisc (radius, color) {
   drawCTX.fill()
 }
 
-function drawNoiseDisc (radius) {
-  drawCTX.save()
+// a black hole is black in the center and barely dark red at the edge
+const HOLE_EDGE = 'rgb(25, 0, 0)'
 
-  circlePath(radius)
-  drawCTX.clip()
-  drawNoise(radius)
+function holeGradient (radius) {
+  const gradient = drawCTX.createRadialGradient(CX, CY, 0, CX, CY, radius)
 
-  drawCTX.restore()
+  gradient.addColorStop(0, 'black')
+  gradient.addColorStop(1, HOLE_EDGE)
+
+  return gradient
 }
 
 export { run }

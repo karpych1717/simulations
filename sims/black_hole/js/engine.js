@@ -7,7 +7,7 @@ import { lensStep, setLensSource, repaintLens } from './lens.js'
 
 const run = () => setInterval(render, DT)
 
-// at the max radius the disc with its 10 px edge circle stays inside the scene
+// at the max radius the disc is 10 px from the edges of the scene
 const MIN_RADIUS = 5
 const MAX_RADIUS = 240
 
@@ -166,8 +166,8 @@ fitToScreen({
 })
 
 // object color: light blue when small, red when big
-const SMALL = { hue: 205, bodyLight: 62, edgeLight: 80 }
-const BIG = { hue: 0, bodyLight: 35, edgeLight: 55 }
+const SMALL = { hue: 205, bodyLight: 55, edgeLight: 80 }
+const BIG = { hue: 0, bodyLight: 30, edgeLight: 55 }
 
 function objectColors (radius) {
   const relative = (radius - MIN_RADIUS) / (MAX_RADIUS - MIN_RADIUS)
@@ -202,12 +202,15 @@ function render () {
   drawCTX.clearRect(0, 0, drawCVS.width, drawCVS.height)
 
   if (isBlackHole) {
-    drawDisc(grav, holeGradient(grav))
+    drawDisc(grav, discGradient(grav, 'black', HOLE_EDGE))
+    // the body under the black hole is only a circle in the color of its edge
+    if (hasBody) drawCircle(real, bodyColor)
   } else if (hasBody) {
-    drawDisc(real, bodyColor)
+    // the body has no edge: the edge color in the center, the body color
+    // at the edge
+    drawDisc(real, discGradient(real, edgeColor, bodyColor))
     if (hasMass) drawCircle(grav, 'white')
   }
-  if (hasBody) drawCircle(real, edgeColor)
 
   // the frame of the scene
   drawCTX.strokeStyle = 'DarkCyan'
@@ -224,11 +227,12 @@ function circlePath (radius) {
   drawCTX.arc(CX, CY, radius, 0, 2 * Math.PI)
 }
 
+// a circle 10 px wide, its outer edge at the radius
 function drawCircle (radius, color) {
   drawCTX.strokeStyle = color
   drawCTX.lineWidth = 10
 
-  circlePath(radius)
+  circlePath(radius - 5)
   drawCTX.stroke()
 }
 
@@ -242,11 +246,12 @@ function drawDisc (radius, color) {
 // a black hole is black in the center and barely dark red at the edge
 const HOLE_EDGE = 'rgb(25, 0, 0)'
 
-function holeGradient (radius) {
+// from one color in the center of a disc to another at its edge
+function discGradient (radius, center, edge) {
   const gradient = drawCTX.createRadialGradient(CX, CY, 0, CX, CY, radius)
 
-  gradient.addColorStop(0, 'black')
-  gradient.addColorStop(1, HOLE_EDGE)
+  gradient.addColorStop(0, center)
+  gradient.addColorStop(1, edge)
 
   return gradient
 }

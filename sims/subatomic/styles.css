@@ -14,8 +14,8 @@
 
   padding: 0.3em 0.9em;
 
-  color: rgba(var(--text), 0.7);
-  background-color: rgba(255, 255, 255, 0.08);
+  color: rgba(var(--text), 0.8);
+  background-color: var(--panel);
   border: 1px solid rgb(var(--line));
 
   cursor: pointer;
@@ -24,11 +24,11 @@
 .bestiary-sets > button:hover,
 .bestiary-sets > button:focus-visible {
   outline: none;
-  color: var(--bright);
+  color: rgb(var(--bright));
 }
 
 .bestiary-sets > button[aria-pressed='true'] {
-  color: var(--bright);
+  color: rgb(var(--bright));
   border-color: Turquoise;
 }
 
@@ -37,7 +37,7 @@
   margin: 1.4em 0 0;
 
   font-size: 1em;
-  color: var(--bright);
+  color: rgb(var(--bright));
 }
 
 /* the cells are tiles of the color of the group, as in the palette, with
@@ -59,7 +59,7 @@
 
 .bestiary-list td:first-child {
   min-width: 3em;
-  color: var(--bright);
+  color: rgb(var(--bright));
 }
 
 .bestiary-list td:last-child {

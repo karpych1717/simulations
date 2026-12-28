@@ -2,11 +2,13 @@
   margin: 25px;
 }
 
-/* the canvas of the background is under the one of all the rest, see through */
+/* the canvas of the background is under the one of all the rest, see through
+   with its border, not to double the one under it */
 #draw-canvas {
   position: absolute;
   top: 0;
   left: 0;
 
+  border-color: transparent;
   background-color: transparent;
 }

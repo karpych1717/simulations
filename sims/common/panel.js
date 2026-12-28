@@ -1,4 +1,4 @@
-import { lineColor } from './colors.js'
+import { PANEL, lineColor } from './colors.js'
 import { isInside } from './geometry.js'
 import { GAP } from './layout.js'
 
@@ -25,7 +25,7 @@ class Panel {
     ctx.lineWidth = 1
 
     for (const { x, y, width, height } of this.places) {
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.08)'
+      ctx.fillStyle = PANEL
       ctx.fillRect(x, y, width, height)
 
       this.drawPicture(ctx, x + width / 2, y + height / 2)

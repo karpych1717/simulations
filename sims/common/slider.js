@@ -1,9 +1,9 @@
+import { PANEL, PANEL_BRIGHT, textColor } from './colors.js'
 import { font } from './font.js'
 import { clamp, isInside } from './geometry.js'
 
-// the frame across and its color
+// the frame across
 const SLIDER_WIDTH = 34
-const SLIDER_BACK = 'rgb(35, 45, 75)'
 
 // from the ends of the frame to the ends of the track, and to the farthest
 // centers of the knob
@@ -19,7 +19,7 @@ class Slider {
   constructor ({
     vertical, horizontal, // { x, y, length }, x and y of the frame corner
     min, max, step = 1, value,
-    color = 'rgb(50, 50, 200)', // the knob and the filled part of the track
+    color = textColor(), // the knob and the filled part of the track
     label = '', // in the slider color
     showValue = false // rounded to hundredths
   }) {
@@ -80,10 +80,10 @@ class Slider {
       ctx.translate(x, y)
     }
 
-    ctx.fillStyle = SLIDER_BACK
+    ctx.fillStyle = PANEL
     ctx.fillRect(0, 0, SLIDER_WIDTH, length)
 
-    ctx.fillStyle = 'rgb(70, 85, 125)'
+    ctx.fillStyle = PANEL_BRIGHT
     ctx.beginPath()
     ctx.roundRect(SLIDER_WIDTH / 2 - 5, PADDING, 10, length - 2 * PADDING, 5)
     ctx.fill()
@@ -153,4 +153,4 @@ function grabSlider (sliders) {
   }
 }
 
-export { SLIDER_BACK, SLIDER_WIDTH, Slider, grabSlider }
+export { SLIDER_WIDTH, Slider, grabSlider }

@@ -19,36 +19,41 @@
   <meta property='og:image:height' content='500'>
   <meta name='twitter:card' content='summary'>
 
-  <link rel='icon' type='image/png' href='./sims_logo.png'>
+  <link rel='icon' type='image/png' href='../../cat.png'>
 
-  <link rel='stylesheet' type='text/css' href='../../styles.css'>
+  <!-- the cat of the loading starts at a random angle, see home.css -->
+  <script>document.documentElement.style.setProperty('--cat-start', Math.random())</script>
+
+  <link rel='stylesheet' type='text/css' href='../../home.css'>
 </head>
 <body>
 
   <header>
     <a class='site-title' href='../../index.html'>
-      <img id='logo' src='./sims_logo.png' alt='' width='59' height='59'/>
+      <img id='logo' src='../../atom.png' alt=''/>
       Симуляції
     </a>
     <span class='sim-name'>/ Веселкова</span>
   </header>
 
   <div id='canvas-div'>
-    <canvas id='boxCanvas' width='500' height='500'></canvas>
+    <div class='canvas-box loading'>
+      <canvas id='boxCanvas' width='500' height='500'></canvas>
+    </div>
   </div>
 
   <div class='about'>
     <p>
       Колір світла, як ми його сприймаємо, залежить від довжини хвилі.
-      Око бачить хвилі приблизно від 380 до 780 нанометрів -
+      Око бачить хвилі приблизно від 380 до 780 нанометрів —
       від фіолетового до червоного;
       коротший ультрафіолет і довше інфрачервоне світло невидимі, тому на краях хвиля чорніє.
       Усі хвилі світла біжать з однаковою швидкістю, тож коротша хвиля коливається частіше.
     </p>
     <p>
       Потягніть повзунок або натисніть по ньому, щоб вибрати довжину хвилі;
-      число ліворуч - довжина в нанометрах.
-      Кнопка праворуч - пауза і старт.
+      число ліворуч — довжина в нанометрах.
+      Кнопка праворуч — пауза і старт.
     </p>
   </div>
 
@@ -58,6 +63,7 @@
     Овечки запозичені у проєкту <a href='https://github.com/Adrianotiger/web-esheep'>web-esheep</a>
   </footer>
 
-  <script type='module' src='js/main.js'></script>
+  <script type='module' src='js/engine.js'></script>
+  <script async src='https://adrianotiger.github.io/web-esheep/dist/esheep.min.js' onload='new eSheep().Start()'></script>
 </body>
 </html>

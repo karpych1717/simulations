@@ -1,15 +1,13 @@
 import { setupCanvas } from '../../common/canvas.js'
 import { animate } from '../../common/clock.js'
-import { fitToScreen } from '../../common/layout.js'
-import { makeDraggable } from '../../common/pointer.js'
-import { collide, bounceOffWalls } from '../../common/collisions.js'
+import { bounceOffWalls, collide } from '../../common/collisions.js'
+import { CANVAS, lineColor } from '../../common/colors.js'
+import { isInside } from '../../common/geometry.js'
+import { loadImage } from '../../common/images.js'
+import { GAP, PADDING, fitToScreen } from '../../common/layout.js'
+import { Panel } from '../../common/panel.js'
 import { drawPauseIcon } from '../../common/pause_icon.js'
-
-function loadImage (src) {
-  const image = new window.Image()
-  image.src = src
-  return image
-}
+import { makeDraggable } from '../../common/pointer.js'
 
 const pictures = {
   negativeSmall: loadImage('./img/negative_small.png'),
@@ -19,45 +17,18 @@ const pictures = {
   arrow: loadImage('./img/arrow.png')
 }
 
-class Rectangle {
-  constructor (x, y, width, height, backColor = '#161935', borderColor = 'darkCyan') {
-    this.left = x
-    this.top = y
-    this.right = x + width
-    this.bottom = y + height
-
-    this.width = width
-    this.height = height
-
-    this.backColor = backColor
-    this.borderColor = borderColor
-  }
-
-  contains (x, y) {
-    return x >= this.left && x <= this.right && y >= this.top && y <= this.bottom
-  }
-
-  drawIt (ctx) {
-    ctx.fillStyle = this.backColor
-    ctx.fillRect(this.left, this.top, this.width, this.height)
-
-    ctx.strokeStyle = this.borderColor
-    ctx.strokeRect(this.left, this.top, this.width, this.height)
-  }
-}
-
 const FIELD_SIZE = 500
-// four ball boxes and the pause button fit the field height
-const PALETTE_SIZE = FIELD_SIZE / 5
-const PADDING = 10
-// from the field to the palette, the copy that is not shown
-// stays beyond the canvas border (see layout.js)
-const GAP = PADDING + 3
 
-const field = new Rectangle(PADDING, PADDING, FIELD_SIZE, FIELD_SIZE)
+const field = { x: PADDING, y: PADDING, width: FIELD_SIZE, height: FIELD_SIZE }
 
-// across from the field: the palette column, or its copy, the row
-const PALETTE_FROM = PADDING + FIELD_SIZE + GAP
+function drawField (ctx) {
+  ctx.fillStyle = CANVAS
+  ctx.fillRect(PADDING, PADDING, FIELD_SIZE, FIELD_SIZE)
+
+  ctx.strokeStyle = lineColor()
+  ctx.lineWidth = 1
+  ctx.strokeRect(PADDING, PADDING, FIELD_SIZE, FIELD_SIZE)
+}
 
 class ChargedBall {
   constructor (x, y, { r, charge, mobile }) {
@@ -79,7 +50,7 @@ class ChargedBall {
   }
 
   inField () {
-    return field.contains(this.x, this.y)
+    return isInside(field, this.x, this.y)
   }
 
   drawIt (ctx) {
@@ -87,15 +58,7 @@ class ChargedBall {
   }
 }
 
-const PALETTE_BACK = 'rgba(255, 255, 255, 0.08)'
-
-// the i-th box of the palette: in the column right of the field, and in its
-// copy for a portrait screen, the row under the field (see layout.js)
-const paletteBoxes = (i) => [
-  new Rectangle(PALETTE_FROM, PADDING + i * PALETTE_SIZE, PALETTE_SIZE, PALETTE_SIZE, PALETTE_BACK),
-  new Rectangle(PADDING + i * PALETTE_SIZE, PALETTE_FROM, PALETTE_SIZE, PALETTE_SIZE, PALETTE_BACK)
-]
-
+// the balls to drag into the field
 const KINDS = [
   { r: 20, charge: -1, mobile: false },
   { r: 20, charge: 1, mobile: false },
@@ -103,29 +66,24 @@ const KINDS = [
   { r: 10, charge: 1, mobile: true }
 ]
 
-// the balls to drag into the field
-const palette = KINDS.flatMap((kind, i) => paletteBoxes(i).map(box => {
-  const sample = new ChargedBall(box.left + PALETTE_SIZE / 2, box.top + PALETTE_SIZE / 2, kind)
+// their panels and the pause button are squares, one after another they are
+// as long as the field
+const PANEL_SIZE = FIELD_SIZE / (KINDS.length + 1)
 
-  return { ...kind, box, sample }
+const squarePanel = (i, drawPicture) => new Panel({
+  box: field, width: PANEL_SIZE, from: i * PANEL_SIZE, length: PANEL_SIZE, drawPicture
+})
+
+const palette = KINDS.map((kind, i) => ({
+  kind,
+  panel: squarePanel(i, (ctx, cx, cy) => new ChargedBall(cx, cy, kind).drawIt(ctx))
 }))
 
 let isOnPause = false
 
-const pauseButton = {
-  boxes: paletteBoxes(KINDS.length),
-
-  contains (x, y) {
-    return this.boxes.some(box => box.contains(x, y))
-  },
-
-  drawIt (ctx) {
-    for (const box of this.boxes) {
-      box.drawIt(ctx)
-      drawPauseIcon(ctx, box.left + PALETTE_SIZE / 2, box.top + PALETTE_SIZE / 2, isOnPause)
-    }
-  }
-}
+const pauseButton = squarePanel(KINDS.length, (ctx, cx, cy) =>
+  drawPauseIcon(ctx, cx, cy, isOnPause)
+)
 
 // the arrow picture is 25 x 8, it turns around this point
 const ARROW_CX = 13
@@ -269,7 +227,7 @@ function grab (event) {
   const y = event.offsetY
 
   // no ball can be over the button: outside the field they disappear
-  if (pauseButton.contains(x, y)) {
+  if (pauseButton.isUnder(event)) {
     isOnPause = !isOnPause
     return undefined
   }
@@ -284,10 +242,10 @@ function grab (event) {
     ball.vx = 0
     ball.vy = 0
   } else {
-    const kind = palette.find(kind => kind.box.contains(x, y))
-    if (kind === undefined) return undefined
+    const chosen = palette.find(({ panel }) => panel.isUnder(event))
+    if (chosen === undefined) return undefined
 
-    ball = new ChargedBall(x, y, kind)
+    ball = new ChargedBall(x, y, chosen.kind)
     balls.push(ball)
   }
 
@@ -311,8 +269,11 @@ function grab (event) {
   }
 }
 
-const LANDSCAPE = [PALETTE_FROM + PALETTE_SIZE + PADDING, PADDING + FIELD_SIZE + PADDING]
-const PORTRAIT = [PADDING + FIELD_SIZE + PADDING, PALETTE_FROM + PALETTE_SIZE + PADDING]
+const SIZE = PADDING + FIELD_SIZE + PADDING
+const SIZE_WITH_PALETTE = PADDING + FIELD_SIZE + GAP + PANEL_SIZE + PADDING
+
+const LANDSCAPE = [SIZE_WITH_PALETTE, SIZE]
+const PORTRAIT = [SIZE, SIZE_WITH_PALETTE]
 
 const { cvs, ctx } = setupCanvas('boxCanvas', ...LANDSCAPE)
 
@@ -343,7 +304,10 @@ animate((dt) => {
   // a dragged ball can be over the margins, outside the boxes
   ctx.clearRect(0, 0, cvs.width, cvs.height)
 
-  for (const obj of [field, ...palette.flatMap(kind => [kind.box, kind.sample]), pauseButton, ...arrows, ...balls]) {
+  drawField(ctx)
+
+  const panels = palette.map(({ panel }) => panel)
+  for (const obj of [...panels, pauseButton, ...arrows, ...balls]) {
     obj.drawIt(ctx)
   }
 })

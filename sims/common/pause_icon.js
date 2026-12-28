@@ -1,11 +1,11 @@
-// a 60 x 60 icon centered at (cx, cy): start while paused, pause while running
-const COLOR = '#95b0e0' // the site text color
+import { textColor } from './colors.js'
 
+// a 60 x 60 icon centered at (cx, cy): start while paused, pause while running
 function drawPauseIcon (ctx, cx, cy, isOnPause) {
   const x = Math.round(cx) - 30
   const y = Math.round(cy) - 30
 
-  ctx.fillStyle = COLOR
+  ctx.fillStyle = textColor()
 
   if (isOnPause) {
     ctx.beginPath()

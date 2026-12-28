@@ -19,25 +19,28 @@
   <meta property='og:image:height' content='500'>
   <meta name='twitter:card' content='summary'>
 
-  <link rel='icon' type='image/png' href='./sims_logo.png'>
+  <link rel='icon' type='image/png' href='../../cat.png'>
 
-  <link rel='stylesheet' type='text/css' href='../../styles.css'>
+  <!-- the cat of the loading starts at a random angle, see home.css -->
+  <script>document.documentElement.style.setProperty('--cat-start', Math.random())</script>
+
+  <link rel='stylesheet' type='text/css' href='../../home.css'>
   <link rel='stylesheet' type='text/css' href='./styles.css'>
 
-  <script type='module' src='./js/main.js'></script>
+  <script type='module' src='./js/engine.js'></script>
 </head>
 <body>
 
   <header>
     <a class='site-title' href='../../index.html'>
-      <img id='logo' src='./sims_logo.png' alt='' width='59' height='59'/>
+      <img id='logo' src='../../atom.png' alt=''/>
       Симуляції
     </a>
     <span class='sim-name'>/ Гравітаційна</span>
   </header>
-  
+
   <div id='canvas-div'>
-    <div id='canvas-wrapper'>
+    <div class='canvas-box loading'>
       <canvas id='back-canvas' width='500' height='500'></canvas>
       <canvas id='draw-canvas' width='500' height='500'></canvas>
     </div>
@@ -46,11 +49,11 @@
   <div class='about'>
     <p>
       Будь-яке фізичне тіло має свій гравітаційний радіус який залежить від маси.
-      Якщо стиснути об'єкт до розмірів менших за цей радіус - той стає чорною дірою
+      Якщо стиснути об'єкт до розмірів менших за цей радіус — той стає чорною дірою
       і зникає за горизонтом подій, звідки не виходить навіть світло.
     </p>
     <p>
-      На фоні - зображення, отримані з допомогою телескопа Габбл:
+      На фоні — зображення, отримані з допомогою телескопа Габбл:
       <a
         href='https://science.nasa.gov/asset/hubble/hubbles-sharpest-view-of-the-orion-nebula/'
       >туманність Оріона</a>,
@@ -64,7 +67,7 @@
     </p>
     <p>
       Повзунок r контролює фактичний розмір,
-      m - масу.
+      m — масу.
       Повзунок k контролює видиму силу викривлення світла,
       що залежить від відстаней між спостерігачем, лінзуючим об'єктом та предметами,
       світло від яких проходить повз лінзу.
@@ -78,5 +81,7 @@
     Репозиторій цього проєкту: <a href='https://github.com/karpych1717/simulations'>GitHub</a><br>
     Овечки запозичені у проєкту <a href='https://github.com/Adrianotiger/web-esheep'>web-esheep</a>
   </footer>
+
+  <script async src='https://adrianotiger.github.io/web-esheep/dist/esheep.min.js' onload='new eSheep().Start()'></script>
 </body>
 </html>

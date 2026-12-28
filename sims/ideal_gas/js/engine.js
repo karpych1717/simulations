@@ -1,6 +1,7 @@
 import { setupCanvas } from '../../common/canvas.js'
 import { animate } from '../../common/clock.js'
 import { bounceOffWalls } from '../../common/collisions.js'
+import { loadImage } from '../../common/images.js'
 
 const BOX_WIDTH = 500
 const BOX_HEIGHT = 500
@@ -9,13 +10,12 @@ const INFO_WIDTH = 500
 const { ctx: boxCTX } = setupCanvas('boxCanvas', BOX_WIDTH, BOX_HEIGHT)
 const { ctx: infoCTX } = setupCanvas('infoCanvas', INFO_WIDTH, BOX_HEIGHT)
 
-const box = { left: 0, top: 0, right: BOX_WIDTH, bottom: BOX_HEIGHT }
+const box = { x: 0, y: 0, width: BOX_WIDTH, height: BOX_HEIGHT }
 
 // px/ms², downwards
 const GRAV = 0.0003
 
-const ballPic = new window.Image()
-ballPic.src = 'img/ball.png'
+const ballPic = loadImage('./img/ball.png')
 
 const BALL_RADIUS = 5
 
@@ -94,7 +94,7 @@ function drawBands () {
   })
 }
 
-ballPic.onload = () => animate((dt) => {
+animate((dt) => {
   for (const ball of balls) {
     fly(ball, dt)
   }
@@ -103,7 +103,8 @@ ballPic.onload = () => animate((dt) => {
 
   // whole pixels, so the picture is not blurred
   for (let i = DRAW_EVERY - 1; i < AMOUNT; i += DRAW_EVERY) {
-    boxCTX.drawImage(ballPic, Math.round(balls[i].x) - BALL_RADIUS, Math.round(balls[i].y) - BALL_RADIUS)
+    const { x, y } = balls[i]
+    boxCTX.drawImage(ballPic, Math.round(x) - BALL_RADIUS, Math.round(y) - BALL_RADIUS)
   }
 
   countBands()

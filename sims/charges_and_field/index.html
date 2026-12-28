@@ -19,24 +19,29 @@
   <meta property='og:image:height' content='500'>
   <meta name='twitter:card' content='summary'>
 
-  <link rel='icon' type='image/png' href='./sims_logo.png'>
+  <link rel='icon' type='image/png' href='../../cat.png'>
 
-  <link rel='stylesheet' type='text/css' href='../../styles.css'>
+  <!-- the cat of the loading starts at a random angle, see home.css -->
+  <script>document.documentElement.style.setProperty('--cat-start', Math.random())</script>
+
+  <link rel='stylesheet' type='text/css' href='../../home.css'>
 </head>
 <body>
 
   <header>
     <a class='site-title' href='../../index.html'>
-      <img id='logo' src='./sims_logo.png' alt='' width='59' height='59'/>
+      <img id='logo' src='../../atom.png' alt=''/>
       Симуляції
     </a>
     <span class='sim-name'>/ Електрична</span>
   </header>
 
   <div id='canvas-div'>
-    <canvas id='boxCanvas' width='520' height='520'></canvas>
+    <div class='canvas-box loading'>
+      <canvas id='boxCanvas' width='520' height='520'></canvas>
+    </div>
   </div>
-  
+
 
   <div class='about'>
     <p>
@@ -59,5 +64,6 @@
   </footer>
 
   <script type='module' src='js/engine.js'></script>
+  <script async src='https://adrianotiger.github.io/web-esheep/dist/esheep.min.js' onload='new eSheep().Start()'></script>
 </body>
 </html>

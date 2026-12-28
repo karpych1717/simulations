@@ -19,24 +19,27 @@
   <meta property='og:image:height' content='500'>
   <meta name='twitter:card' content='summary'>
 
-  <link rel='icon' type='image/png' href='./sims_logo.png'>
+  <link rel='icon' type='image/png' href='../../cat.png'>
 
-  <link rel='stylesheet' type='text/css' href='../../styles.css'>
+  <!-- the cat of the loading starts at a random angle, see home.css -->
+  <script>document.documentElement.style.setProperty('--cat-start', Math.random())</script>
 
-  <script src="https://adrianotiger.github.io/web-esheep/dist/esheep.min.js"></script>
+  <link rel='stylesheet' type='text/css' href='../../home.css'>
 </head>
 <body>
 
   <header>
     <a class='site-title' href='../../index.html'>
-      <img id='logo' src='./sims_logo.png' alt='' width='59' height='59'/>
+      <img id='logo' src='../../atom.png' alt=''/>
       Симуляції
     </a>
     <span class='sim-name'>/ Еволюційна</span>
   </header>
 
   <div id='canvas-div'>
-    <canvas id='boxCanvas' width='430' height='430'></canvas>
+    <div class='canvas-box loading'>
+      <canvas id='boxCanvas' width='430' height='430'></canvas>
+    </div>
   </div>
 
   <div class='about'>
@@ -68,11 +71,6 @@
   </footer>
 
   <script type='module' src='js/engine.js'></script>
-
-
-  <script>
-    const sheeps = [new eSheep(), new eSheep()]
-    sheeps.forEach(sheep => sheep.Start())
-  </script>
+  <script async src='https://adrianotiger.github.io/web-esheep/dist/esheep.min.js' onload='new eSheep().Start(); new eSheep().Start()'></script>
 </body>
 </html>

@@ -1,12 +1,14 @@
 import { font } from './font.js'
+import { clamp, isInside } from './geometry.js'
 
-// the frame across, and from its ends to the ends of the track
-const WIDTH = 34
+// the frame across and its color
+const SLIDER_WIDTH = 34
+const SLIDER_BACK = 'rgb(35, 45, 75)'
+
+// from the ends of the frame to the ends of the track, and to the farthest
+// centers of the knob
 const PADDING = 10
-// from the ends of the frame to the farthest centers of the knob
 const END = PADDING + 5
-
-const clamp = (value, min, max) => Math.min(Math.max(value, min), max)
 
 // a slider drawn on a canvas, read its value from slider.value. It is drawn
 // in each of its places, all of them show the same value: a vertical one,
@@ -18,13 +20,13 @@ class Slider {
     vertical, horizontal, // { x, y, length }, x and y of the frame corner
     min, max, step = 1, value,
     color = 'rgb(50, 50, 200)', // the knob and the filled part of the track
-    trackColor = 'rgb(70, 85, 125)',
     label = '', // in the slider color
     showValue = false // rounded to hundredths
   }) {
-    this.places = []
-    if (vertical !== undefined) this.places.push({ ...vertical, isHorizontal: false })
-    if (horizontal !== undefined) this.places.push({ ...horizontal, isHorizontal: true })
+    this.places = [
+      { ...vertical, width: SLIDER_WIDTH, height: vertical.length, isHorizontal: false },
+      { ...horizontal, width: horizontal.length, height: SLIDER_WIDTH, isHorizontal: true }
+    ]
 
     this.min = min
     this.max = max
@@ -32,7 +34,6 @@ class Slider {
     this.value = value
 
     this.color = color
-    this.trackColor = trackColor
     this.label = label
     this.showValue = showValue
   }
@@ -51,14 +52,7 @@ class Slider {
   // the drag for makeDraggable if the pointer is over one of the places:
   // a click sets the value at once, the drag goes on in that place
   grab (event) {
-    const place = this.places.find(({ x, y, length, isHorizontal }) => {
-      const [width, height] = isHorizontal ? [length, WIDTH] : [WIDTH, length]
-
-      return (
-        event.offsetX > x && event.offsetX < x + width &&
-        event.offsetY > y && event.offsetY < y + height
-      )
-    })
+    const place = this.places.find(place => isInside(place, event.offsetX, event.offsetY))
     if (place === undefined) return undefined
 
     const drag = {
@@ -86,12 +80,12 @@ class Slider {
       ctx.translate(x, y)
     }
 
-    ctx.fillStyle = 'rgb(35, 45, 75)'
-    ctx.fillRect(0, 0, WIDTH, length)
+    ctx.fillStyle = SLIDER_BACK
+    ctx.fillRect(0, 0, SLIDER_WIDTH, length)
 
-    ctx.fillStyle = this.trackColor
+    ctx.fillStyle = 'rgb(70, 85, 125)'
     ctx.beginPath()
-    ctx.roundRect(WIDTH / 2 - 5, PADDING, 10, length - 2 * PADDING, 5)
+    ctx.roundRect(SLIDER_WIDTH / 2 - 5, PADDING, 10, length - 2 * PADDING, 5)
     ctx.fill()
 
     const relative = (this.value - this.min) / (this.max - this.min)
@@ -100,11 +94,11 @@ class Slider {
     // the track is filled from the min end to the knob
     ctx.fillStyle = this.color
     ctx.beginPath()
-    ctx.roundRect(WIDTH / 2 - 5, knobY, 10, length - PADDING - knobY, 5)
+    ctx.roundRect(SLIDER_WIDTH / 2 - 5, knobY, 10, length - PADDING - knobY, 5)
     ctx.fill()
 
     ctx.beginPath()
-    ctx.arc(WIDTH / 2, knobY, 9, 0, 2 * Math.PI)
+    ctx.arc(SLIDER_WIDTH / 2, knobY, 9, 0, 2 * Math.PI)
     ctx.fill()
 
     ctx.restore()
@@ -124,9 +118,9 @@ class Slider {
       ctx.textAlign = 'center'
 
       if (isHorizontal) {
-        ctx.fillText(this.label, x - 18, y + WIDTH / 2)
+        ctx.fillText(this.label, x - 18, y + SLIDER_WIDTH / 2)
       } else {
-        ctx.fillText(this.label, x + WIDTH / 2, y + length + 18)
+        ctx.fillText(this.label, x + SLIDER_WIDTH / 2, y + length + 18)
       }
     }
 
@@ -136,10 +130,10 @@ class Slider {
 
       if (isHorizontal) {
         ctx.textAlign = 'left'
-        ctx.fillText(text, x + length + 8, y + WIDTH / 2)
+        ctx.fillText(text, x + length + 8, y + SLIDER_WIDTH / 2)
       } else {
         ctx.textAlign = 'center'
-        ctx.fillText(text, x + WIDTH / 2, y - 14)
+        ctx.fillText(text, x + SLIDER_WIDTH / 2, y - 14)
       }
     }
 
@@ -159,4 +153,4 @@ function grabSlider (sliders) {
   }
 }
 
-export { Slider, grabSlider }
+export { SLIDER_BACK, SLIDER_WIDTH, Slider, grabSlider }

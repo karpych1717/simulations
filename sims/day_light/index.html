@@ -1,61 +1,67 @@
 <!DOCTYPE html>
 <html lang="uk">
 <head>
-    <meta charset='utf-8'>
-    <!-- a phone fits this width to its screen: the canvas with its margins; ../common/layout.js sets it for the shape of the screen -->
-    <meta name='viewport' content='width=690'>
-    <title>Добова</title>
+  <meta charset='utf-8'>
+  <!-- a phone fits this width to its screen: the canvas with its margins; ../common/layout.js sets it for the shape of the screen -->
+  <meta name='viewport' content='width=690'>
+  <title>Добова</title>
 
-    <!-- the preview of a link to this page in messengers and social networks -->
-    <meta name='description' content='Планета летить навколо світила та водночас обертається навколо своєї осі. Тривалість доби залежить від обох обертань.'>
-    <meta property='og:type' content='website'>
-    <meta property='og:locale' content='uk_UA'>
-    <meta property='og:site_name' content='Симуляції'>
-    <meta property='og:title' content='Добова'>
-    <meta property='og:description' content='Планета летить навколо світила та водночас обертається навколо своєї осі. Тривалість доби залежить від обох обертань.'>
-    <meta property='og:url' content='https://karpych1717.github.io/simulations/sims/day_light/'>
-    <meta property='og:image' content='https://karpych1717.github.io/simulations/sims/day_light/face.png'>
-    <meta property='og:image:width' content='500'>
-    <meta property='og:image:height' content='500'>
-    <meta name='twitter:card' content='summary'>
+  <!-- the preview of a link to this page in messengers and social networks -->
+  <meta name='description' content='Планета летить навколо світила та водночас обертається навколо своєї осі. Тривалість доби залежить від обох обертань.'>
+  <meta property='og:type' content='website'>
+  <meta property='og:locale' content='uk_UA'>
+  <meta property='og:site_name' content='Симуляції'>
+  <meta property='og:title' content='Добова'>
+  <meta property='og:description' content='Планета летить навколо світила та водночас обертається навколо своєї осі. Тривалість доби залежить від обох обертань.'>
+  <meta property='og:url' content='https://karpych1717.github.io/simulations/sims/day_light/'>
+  <meta property='og:image' content='https://karpych1717.github.io/simulations/sims/day_light/face.png'>
+  <meta property='og:image:width' content='500'>
+  <meta property='og:image:height' content='500'>
+  <meta name='twitter:card' content='summary'>
 
-    <link rel='icon' type='image/png' href='./sims_logo.png'>
+  <link rel='icon' type='image/png' href='../../cat.png'>
 
-    <link rel='stylesheet' type='text/css' href='../../styles.css'>
+  <!-- the cat of the loading starts at a random angle, see home.css -->
+  <script>document.documentElement.style.setProperty('--cat-start', Math.random())</script>
+
+  <link rel='stylesheet' type='text/css' href='../../home.css'>
 </head>
 <body>
 
-    <header>
-        <a class='site-title' href='../../index.html'>
-            <img id='logo' src='./sims_logo.png' alt='' width='59' height='59'/>
-            Симуляції
-        </a>
-        <span class='sim-name'>/ Добова</span>
-    </header>
+  <header>
+    <a class='site-title' href='../../index.html'>
+      <img id='logo' src='../../atom.png' alt=''/>
+      Симуляції
+    </a>
+    <span class='sim-name'>/ Добова</span>
+  </header>
 
-    <div id='canvas-div'>
-        <canvas id='boxCanvas' width='500' height='500'></canvas>
+  <div id='canvas-div'>
+    <div class='canvas-box loading'>
+      <canvas id='boxCanvas' width='500' height='500'></canvas>
     </div>
+  </div>
 
-    <div class='about'>
-      <p>
-        Планета летить навколо світила та водночас обертається навколо своєї осі.
-        Тривалість доби залежить від обох обертань:
-        якщо вони співпадуть, планета весь час повернута до зорі одним боком, як Місяць до Землі.
-      </p>
-      <p>
-        Повзунок Ω задає швидкість руху навколо зірки,
-        ω — обертання навколо власної осі
-        (в радіанах на секунду).
+  <div class='about'>
+    <p>
+      Планета летить навколо світила та водночас обертається навколо своєї осі.
+      Тривалість доби залежить від обох обертань:
+      якщо вони співпадуть, планета весь час повернута до зорі одним боком, як Місяць до Землі.
     </p>
-    </div>
+    <p>
+      Повзунок Ω задає швидкість руху навколо зірки,
+      ω — обертання навколо власної осі
+      (в радіанах на секунду).
+    </p>
+  </div>
 
-    <footer>
-        Сайт Владислава Карпенка · @karpych1717<br>
-        Репозиторій цього проєкту: <a href='https://github.com/karpych1717/simulations'>GitHub</a><br>
-        Овечки запозичені у проєкту <a href='https://github.com/Adrianotiger/web-esheep'>web-esheep</a>
-    </footer>
+  <footer>
+    Сайт Владислава Карпенка · @karpych1717<br>
+    Репозиторій цього проєкту: <a href='https://github.com/karpych1717/simulations'>GitHub</a><br>
+    Овечки запозичені у проєкту <a href='https://github.com/Adrianotiger/web-esheep'>web-esheep</a>
+  </footer>
 
-    <script type='module' src='js/engine.js'></script>
+  <script type='module' src='js/engine.js'></script>
+  <script async src='https://adrianotiger.github.io/web-esheep/dist/esheep.min.js' onload='new eSheep().Start()'></script>
 </body>
 </html>

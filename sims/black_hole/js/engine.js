@@ -1,21 +1,19 @@
-import { Slider, grabSlider } from '../../common/slider.js'
+import { animate } from '../../common/clock.js'
+import { lineColor, textColor } from '../../common/colors.js'
+import { isInside } from '../../common/geometry.js'
+import { loadImage } from '../../common/images.js'
+import { GAP, PADDING, fitToScreen } from '../../common/layout.js'
 import { makeDraggable } from '../../common/pointer.js'
-import { fitToScreen } from '../../common/layout.js'
-import { backCVS, drawCVS, drawCTX } from './canvas_setup.js'
-import { WIDTH, HEIGHT, PADDING, GAP, PANEL_WIDTH, CX, CY, LANDSCAPE, PORTRAIT, DT } from './parameters.js'
-import { lensStep, setLensSource, repaintLens } from './lens.js'
-
-const run = () => setInterval(render, DT)
+import { Slider, grabSlider } from '../../common/slider.js'
+import { backCVS, drawCTX, drawCVS } from './canvas_setup.js'
+import { lensStep, repaintLens, setLensSource } from './lens.js'
+import {
+  CX, CY, HEIGHT, LANDSCAPE, PANEL_WIDTH, PORTRAIT, SLIDER_STEP, WIDTH
+} from './parameters.js'
 
 // at the max radius the disc is 10 px from the edges of the scene
 const MIN_RADIUS = 5
 const MAX_RADIUS = 240
-
-function loadImage (src) {
-  const image = new window.Image()
-  image.src = src
-  return image
-}
 
 // the lensed background: three pictures of space or a grid, the bending
 // is clearer on it; each has a button that shows a piece of it at half size:
@@ -30,10 +28,7 @@ const backgrounds = [
 ]
 let background = 0
 
-// unless another one is chosen while it loads
-backgrounds[0].picture.onload = () => {
-  if (background === 0) setLensSource(backgrounds[0].picture)
-}
+backgrounds[0].picture.onload = () => setLensSource(backgrounds[0].picture)
 
 // the panel is as high as the scene, its copy under the scene as wide
 const PANEL_X = PADDING + WIDTH + GAP
@@ -49,27 +44,21 @@ const BUTTONS_CORNERS = [
   { x: PADDING + WIDTH - PANEL_WIDTH, y: PANEL_Y }
 ]
 
-// the corner of the button of background i in the buttons at the corner
-const buttonCorner = ({ x, y }, i) => ({
+// the button of background i in both places
+const buttonPlaces = (i) => BUTTONS_CORNERS.map(({ x, y }) => ({
   x: x + (i % 2) * (BUTTON_SIZE + BUTTON_GAP),
-  y: y + Math.floor(i / 2) * (BUTTON_SIZE + BUTTON_GAP)
-})
+  y: y + Math.floor(i / 2) * (BUTTON_SIZE + BUTTON_GAP),
+  width: BUTTON_SIZE,
+  height: BUTTON_SIZE
+}))
 
 // the background of the button under the pointer, -1 if none
-function buttonUnder (event) {
-  return backgrounds.findIndex((_, i) => BUTTONS_CORNERS.some(corner => {
-    const { x, y } = buttonCorner(corner, i)
-
-    return (
-      event.offsetX >= x && event.offsetX <= x + BUTTON_SIZE &&
-      event.offsetY >= y && event.offsetY <= y + BUTTON_SIZE
-    )
-  }))
-}
+const buttonUnder = ({ offsetX, offsetY }) => backgrounds.findIndex((_, i) =>
+  buttonPlaces(i).some(place => isInside(place, offsetX, offsetY))
+)
 
 function chooseBackground (i) {
-  // a picture is chosen when it is loaded
-  if (i === background || !backgrounds[i].picture.complete) return
+  if (i === background) return
 
   background = i
   setLensSource(backgrounds[i].picture)
@@ -81,13 +70,11 @@ function drawButtons (ctx) {
 
   backgrounds.forEach(({ picture, pieceX, pieceY }, i) => {
     // the frames are drawn as the frame of the scene, the chosen one brighter
-    ctx.strokeStyle = i === background ? 'Turquoise' : 'DarkCyan'
+    ctx.strokeStyle = i === background ? 'Turquoise' : lineColor()
 
-    for (const corner of BUTTONS_CORNERS) {
-      const { x, y } = buttonCorner(corner, i)
-
-      ctx.drawImage(picture, pieceX, pieceY, 2 * BUTTON_SIZE, 2 * BUTTON_SIZE, x, y, BUTTON_SIZE, BUTTON_SIZE)
-      ctx.strokeRect(x, y, BUTTON_SIZE, BUTTON_SIZE)
+    for (const { x, y, width, height } of buttonPlaces(i)) {
+      ctx.drawImage(picture, pieceX, pieceY, 2 * width, 2 * height, x, y, width, height)
+      ctx.strokeRect(x, y, width, height)
     }
   })
 }
@@ -97,13 +84,13 @@ function drawButtons (ctx) {
 // the labels go first, and the frames end 16 px before the buttons
 const sliderPlaces = (i) => ({
   vertical: {
-    x: PANEL_X + 39 * i,
+    x: PANEL_X + i * SLIDER_STEP,
     y: PADDING,
     length: HEIGHT - PANEL_WIDTH - 36
   },
   horizontal: {
     x: PADDING + 36,
-    y: PANEL_Y + 39 * i,
+    y: PANEL_Y + i * SLIDER_STEP,
     length: WIDTH - 36 - 16 - PANEL_WIDTH
   }
 })
@@ -124,7 +111,7 @@ const gravSlider = new Slider({
   min: MIN_RADIUS,
   max: MAX_RADIUS,
   value: 150,
-  color: '#95b0e0',
+  color: textColor(),
   label: 'm'
 })
 
@@ -181,7 +168,7 @@ function objectColors (radius) {
   }
 }
 
-function render () {
+function render (dt) {
   const real = realSlider.value
   const grav = gravSlider.value
   const isBlackHole = real < grav
@@ -193,7 +180,7 @@ function render () {
   const hasMass = grav > MIN_RADIUS
 
   // the Einstein radius; the visible disc is the black hole or the body
-  lensStep(hasMass ? lensSlider.value * grav : 0, isBlackHole ? grav : real)
+  lensStep(hasMass ? lensSlider.value * grav : 0, isBlackHole ? grav : real, dt)
 
   const { body: bodyColor, edge: edgeColor } = objectColors(real)
 
@@ -213,7 +200,7 @@ function render () {
   }
 
   // the frame of the scene
-  drawCTX.strokeStyle = 'DarkCyan'
+  drawCTX.strokeStyle = lineColor()
   drawCTX.lineWidth = 1
   drawCTX.strokeRect(PADDING, PADDING, WIDTH, HEIGHT)
 
@@ -256,4 +243,4 @@ function discGradient (radius, center, edge) {
   return gradient
 }
 
-export { run }
+animate(render)

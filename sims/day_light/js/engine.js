@@ -1,14 +1,9 @@
 import { setupCanvas } from '../../common/canvas.js'
 import { animate } from '../../common/clock.js'
+import { loadImage } from '../../common/images.js'
 import { fitToScreen } from '../../common/layout.js'
 import { makeDraggable } from '../../common/pointer.js'
-import { Slider, grabSlider } from '../../common/slider.js'
-
-function loadImage (src) {
-  const image = new window.Image()
-  image.src = src
-  return image
-}
+import { SLIDER_WIDTH, Slider, grabSlider } from '../../common/slider.js'
 
 const sunPic = loadImage('./img/sun.png')
 const dayPic = loadImage('./img/day.png')
@@ -17,9 +12,11 @@ const nightPic = loadImage('./img/night.png')
 const BOX_WIDTH = 500
 const BOX_HEIGHT = 500
 
-// the speed sliders right of the picture, spaced evenly, and their copy
-// for a portrait screen under it (see layout.js)
-const PANEL_WIDTH = 85
+// the two speed sliders right of the picture, and their copy for a portrait
+// screen under it (see layout.js): 5 px between them, 6 px around
+const SLIDER_STEP = SLIDER_WIDTH + 5
+const SLIDERS_MARGIN = 6
+const PANEL_WIDTH = SLIDERS_MARGIN + SLIDER_STEP + SLIDER_WIDTH + SLIDERS_MARGIN
 
 // the Sun is in the center
 const CX = BOX_WIDTH / 2
@@ -50,18 +47,28 @@ const dayCTX = planetCanvas()
 const nightCTX = planetCanvas()
 const shadedCTX = planetCanvas()
 
-// angular speeds, rad/s: Ω on the orbit, ω around the axis;
-// the value and the label need the space at the ends: above and under
-// the standing sliders, right and left of the lying ones
-const speed = (i) => ({
-  vertical: { x: BOX_WIDTH + 6 + i * 39, y: 34, length: BOX_HEIGHT - 72 },
-  horizontal: { x: 34, y: BOX_HEIGHT + 6 + i * 39, length: BOX_WIDTH - 80 },
+// the i-th slider of an angular speed, rad/s: the value and the label need
+// the space at the ends, above and under the standing sliders, right and
+// left of the lying ones
+const speedSlider = (i, options) => new Slider({
+  vertical: {
+    x: BOX_WIDTH + SLIDERS_MARGIN + i * SLIDER_STEP,
+    y: 34,
+    length: BOX_HEIGHT - 34 - 38
+  },
+  horizontal: {
+    x: 34,
+    y: BOX_HEIGHT + SLIDERS_MARGIN + i * SLIDER_STEP,
+    length: BOX_WIDTH - 34 - 46
+  },
   min: 0,
-  showValue: true
+  showValue: true,
+  ...options
 })
 
-const flySlider = new Slider({ ...speed(0), max: 2, step: 0.1, value: 1, color: 'Goldenrod', label: 'Ω' })
-const rotSlider = new Slider({ ...speed(1), max: 4, step: 0.2, value: 2, color: 'DodgerBlue', label: 'ω' })
+// on the orbit and around the axis
+const flySlider = speedSlider(0, { max: 2, step: 0.1, value: 1, color: 'Goldenrod', label: 'Ω' })
+const rotSlider = speedSlider(1, { max: 4, step: 0.2, value: 2, color: 'DodgerBlue', label: 'ω' })
 
 const sliders = [flySlider, rotSlider]
 

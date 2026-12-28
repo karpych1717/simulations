@@ -1,62 +1,4 @@
-html {
-  background-color: #040414;
-
-  /* a common monospace font of every system; the canvases take it
-     from here too, see sims/common/font.js */
-  font-family: Consolas, Menlo, 'DejaVu Sans Mono', monospace;
-
-  /* phone browsers must not enlarge the text on their own */
-  -webkit-text-size-adjust: 100%;
-  text-size-adjust: 100%;
-}
-
-body {
-  margin: 5%;
-
-  margin-top: 2em;
-
-  min-height: 40em;
-}
-
-header {
-  display: flex;
-  align-items: center;
-  gap: 0.5em;
-
-  border-bottom: 1px solid rgba(0, 139, 139, 0.5);
-
-  margin: 1em;
-  padding: 0.3em 1em;
-}
-
-.site-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5em;
-
-  padding: 0.5em 0;
-
-  text-decoration: none;
-  font-size: 28px;
-  font-weight: 600;
-  color: #95b0e0;
-}
-
-/* the name of the simulation after the site title */
-.sim-name {
-  font-size: 22px;
-  color: rgba(149, 176, 224, 0.6);
-}
-
-#logo {
-  width: 50px;
-  height: 50px;
-
-  padding: 4px;
-
-  border-radius: 15px;
-}
-
+/* the home page: the tiles of the simulations */
 .sims-list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
@@ -72,13 +14,12 @@ header {
 
 .sim-link > a {
   text-decoration: none;
-  color: #95b0e0;
 
   transition: color 0.15s;
 }
 
 .sim-link img {
-  border: 2px solid rgba(0, 139, 139, 0.5);
+  border: 2px solid rgba(var(--line), 0.5);
   border-radius: 50%;
   margin-bottom: 8px;
 
@@ -89,69 +30,16 @@ header {
 .sim-link > a:hover,
 .sim-link > a:focus-visible {
   outline: none;
-  color: #d6e2ff;
+  color: var(--bright);
 }
 
 .sim-link > a:hover img,
 .sim-link > a:focus-visible img {
-  border-color: DarkCyan;
+  border-color: rgb(var(--line));
   transform: scale(1.04);
 }
 
 /* a link to another site */
 .sim-link.external > a::after {
   content: ' ↗';
-}
-
-footer {
-  border-top: 1px solid rgba(0, 139, 139, 0.5);
-
-  margin: 1em;
-  padding: 1em;
-
-  font-size: 14px;
-  line-height: 1.6;
-  color: rgba(149, 176, 224, 0.7);
-
-  text-align: center;
-}
-
-footer > a {
-  color: #95b0e0;
-}
-
-#canvas-div {
-  text-align: center;
-}
-
-/* what a simulation shows and what can be done in it, under the canvas */
-.about {
-  max-width: 40em;
-  margin: 0 auto;
-  padding: 0 1em;
-
-  font-size: 18px;
-  line-height: 1.6;
-  color: rgba(149, 176, 224, 0.85);
-}
-
-.about a {
-  color: #95b0e0;
-}
-
-/* a phone shows a simulation page about half its size */
-@media (pointer: coarse) {
-  .about {
-    font-size: 28px;
-  }
-}
-
-canvas {
-  touch-action: pinch-zoom;
-
-  user-select: none;
-
-  border: 2px solid DarkCyan;
-  background-color: #161935;
-  margin: 15px;
 }

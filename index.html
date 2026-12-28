@@ -4,18 +4,28 @@
 <head>
   <meta charset='utf-8'>
   <meta name='viewport' content='width=device-width, initial-scale=1'>
-  <title>karpych`s sims</title>
-  <link rel='icon' type='image/png' href='./sims_logo.png'>
+  <title>Симуляції</title>
 
+  <!-- the preview of a link to the site in messengers and social networks, all its text is the title -->
+  <meta property='og:type' content='website'>
+  <meta property='og:locale' content='uk_UA'>
+  <meta property='og:title' content='Симуляції · Сайт Владислава Карпенка · @karpych1717'>
+  <meta property='og:url' content='https://karpych1717.github.io/simulations/'>
+  <meta property='og:image' content='https://karpych1717.github.io/simulations/atom.png'>
+  <meta property='og:image:width' content='500'>
+  <meta property='og:image:height' content='500'>
+  <meta name='twitter:card' content='summary'>
+
+  <link rel='icon' type='image/png' href='./cat.png'>
+
+  <link rel='stylesheet' type='text/css' href='./home.css'>
   <link rel='stylesheet' type='text/css' href='./styles.css'>
-
-  <script src="https://adrianotiger.github.io/web-esheep/dist/esheep.min.js"></script>
 </head>
 
 <body>
   <header>
     <a class='site-title' href='./index.html'>
-      <img id='logo' src='./sims_logo.png' alt='' width='59' height='59'/>
+      <img id='logo' src='./atom.png' alt=''/>
       Симуляції
     </a>
   </header>
@@ -77,6 +87,13 @@
       </a>
     </div>
 
+    <div class='sim-link'>
+      <a href='./sims/subatomic/index.html'>
+        <img src='./sims/subatomic/face.png' alt='' width='100' height='100'/><br/>
+        Субатомарна
+      </a>
+    </div>
+
     <div class='sim-link external'>
       <a href='https://karpych1717.github.io/one_more_turtle/'>
         <img src='./sims/turtle/face.png' alt='' width='100' height='100'/><br/>
@@ -92,10 +109,15 @@
     Овечки запозичені у проєкту <a href='https://github.com/Adrianotiger/web-esheep'>web-esheep</a>
   </footer>
 
+  <!-- three sheep, one more every three seconds -->
   <script>
-    const sheep = new eSheep()
-    sheep.Start()
+    function releaseSheep () {
+      for (const delay of [3000, 6000, 9000]) {
+        setTimeout(() => new eSheep().Start(), delay)
+      }
+    }
   </script>
+  <script async src='https://adrianotiger.github.io/web-esheep/dist/esheep.min.js' onload='releaseSheep()'></script>
 
 </body>
 

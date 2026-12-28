@@ -56,11 +56,12 @@ class FPS {
   }
 }
 
+// black at first
 class Color {
-  constructor (red = 0, green = 0, blue = 0) {
-    this.red = red
-    this.green = green
-    this.blue = blue
+  constructor () {
+    this.red = 0
+    this.green = 0
+    this.blue = 0
   }
 
   // the brightest of every channel, as the lights of these colors add up
@@ -111,4 +112,4 @@ class Circle {
   }
 }
 
-export { FPS, Circle }
+export { Circle, FPS }

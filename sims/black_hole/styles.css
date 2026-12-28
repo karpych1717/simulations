@@ -1,15 +1,12 @@
-#canvas-wrapper {
-  display: inline-block;
-  position: relative;
-
-  margin: 10px;
+.canvas-box {
+  margin: 25px;
 }
 
+/* the canvas of the background is under the one of all the rest, see through */
 #draw-canvas {
   position: absolute;
   top: 0;
   left: 0;
 
-  /* overrides the shared canvas background */
   background-color: transparent;
 }

@@ -1,0 +1,83 @@
+/* the bestiary under the simulation: the buttons of its sets, as the tabs
+   of its palette, and the list of the chosen one */
+.bestiary-sets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em;
+
+  margin: 1em 0;
+}
+
+.bestiary-sets > button {
+  font: inherit;
+  font-size: 0.85em;
+
+  padding: 0.3em 0.9em;
+
+  color: rgba(var(--text), 0.7);
+  background-color: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgb(var(--line));
+
+  cursor: pointer;
+}
+
+.bestiary-sets > button:hover,
+.bestiary-sets > button:focus-visible {
+  outline: none;
+  color: var(--bright);
+}
+
+.bestiary-sets > button[aria-pressed='true'] {
+  color: var(--bright);
+  border-color: Turquoise;
+}
+
+/* the heading of a group of particles */
+.bestiary-group {
+  margin: 1.4em 0 0;
+
+  font-size: 1em;
+  color: var(--bright);
+}
+
+/* the cells are tiles of the color of the group, as in the palette, with
+   gaps between them */
+.bestiary-list {
+  margin: 0.5em -4px 0;
+
+  border-collapse: separate;
+  border-spacing: 4px;
+}
+
+.bestiary-list td {
+  padding: 0.25em 0.7em;
+  vertical-align: baseline;
+
+  /* the tile over the color of the canvas, as it is in the palette */
+  background: linear-gradient(var(--tile), var(--tile)) var(--canvas);
+}
+
+.bestiary-list td:first-child {
+  min-width: 3em;
+  color: var(--bright);
+}
+
+.bestiary-list td:last-child {
+  color: rgba(var(--text), 0.6);
+}
+
+/* the bar of an antiparticle over the first letter, as high over it as
+   on the canvas: its top is put by bestiary.js */
+.bestiary-list .bar {
+  position: relative;
+}
+
+.bestiary-list .bar::before {
+  content: '';
+  position: absolute;
+  top: var(--bar-top);
+  left: 0.05em;
+  right: 0.05em;
+
+  border-top: 0.083em solid;
+}

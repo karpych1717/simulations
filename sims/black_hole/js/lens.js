@@ -1,5 +1,6 @@
+import { PADDING } from '../../common/layout.js'
 import { backCTX } from './canvas_setup.js'
-import { WIDTH, HEIGHT, PADDING, DT } from './parameters.js'
+import { HEIGHT, WIDTH } from './parameters.js'
 
 // gravitational lensing of the background picture, pixel by pixel,
 // each from four points; it is counted in the pixels of the picture,
@@ -12,12 +13,12 @@ const SWEEP_TIME = 5000
 const PIXELS = WIDTH * HEIGHT
 
 // the center of the picture, where the black hole sits
-const CX = WIDTH / 2
-const CY = HEIGHT / 2
+const MIDDLE_X = WIDTH / 2
+const MIDDLE_Y = HEIGHT / 2
 
 // from the center of the picture to the center of the pixel
-const dxOf = (i) => i % WIDTH + 0.5 - CX
-const dyOf = (i) => Math.floor(i / WIDTH) + 0.5 - CY
+const dxOf = (i) => i % WIDTH + 0.5 - MIDDLE_X
+const dyOf = (i) => Math.floor(i / WIDTH) + 0.5 - MIDDLE_Y
 
 const dist = new Float32Array(PIXELS)
 for (let i = 0; i < PIXELS; i++) dist[i] = Math.hypot(dxOf(i), dyOf(i))
@@ -26,7 +27,8 @@ for (let i = 0; i < PIXELS; i++) dist[i] = Math.hypot(dxOf(i), dyOf(i))
 // so the front visits each one once and never scans the whole picture
 const order = new Uint32Array(PIXELS).map((_, i) => i).sort((a, b) => dist[a] - dist[b])
 
-const FRONT_STEP = dist[order[PIXELS - 1]] * DT / SWEEP_TIME
+// px/ms
+const FRONT_SPEED = dist[order[PIXELS - 1]] / SWEEP_TIME
 
 const lens = {
   source: null, // original picture, 32-bit pixels
@@ -65,8 +67,8 @@ function repaintLens () {
 // called every frame: a change of the Einstein radius (the mass or the
 // strength of the lensing) restarts the front from the disc edge, it repaints
 // the picture on its way; beyond the front the picture stays lensed
-// by the previous radius
-function lensStep (einsteinRadius, discRadius) {
+// by the previous radius; dt is in ms
+function lensStep (einsteinRadius, discRadius, dt) {
   if (lens.source === null) return
 
   if (einsteinRadius !== lens.thetaE) {
@@ -80,7 +82,7 @@ function lensStep (einsteinRadius, discRadius) {
 
   if (lens.next === PIXELS) return
 
-  lens.front += FRONT_STEP
+  lens.front += FRONT_SPEED * dt
 
   while (lens.next < PIXELS && dist[order[lens.next]] <= lens.front) {
     paintPixel(order[lens.next])
@@ -98,8 +100,8 @@ function lensStep (einsteinRadius, discRadius) {
 function sourceColor (dx, dy) {
   const k = 1 - lens.thetaE2 / (dx * dx + dy * dy)
 
-  const sx = Math.floor(CX + k * dx)
-  const sy = Math.floor(CY + k * dy)
+  const sx = Math.floor(MIDDLE_X + k * dx)
+  const sy = Math.floor(MIDDLE_Y + k * dy)
 
   const inside = sx >= 0 && sx < WIDTH && sy >= 0 && sy < HEIGHT
 
@@ -134,9 +136,12 @@ function paintPixel (i) {
     b += (color >>> 16 & 255) * alpha
   }
 
-  lens.shown32[i] = a === 0
-    ? 0
-    : (Math.round(a / 4) << 24 | Math.round(b / a) << 16 | Math.round(g / a) << 8 | Math.round(r / a)) >>> 0
+  lens.shown32[i] = a === 0 ? 0 : (
+    Math.round(a / 4) << 24 |
+    Math.round(b / a) << 16 |
+    Math.round(g / a) << 8 |
+    Math.round(r / a)
+  ) >>> 0
 }
 
-export { setLensSource, lensStep, repaintLens }
+export { lensStep, repaintLens, setLensSource }

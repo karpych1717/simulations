@@ -1,98 +1,66 @@
 import { setupCanvas } from '../../common/canvas.js'
 import { animate } from '../../common/clock.js'
-import { fitToScreen } from '../../common/layout.js'
-import { makeDraggable } from '../../common/pointer.js'
-import { collide, bounceOffWalls } from '../../common/collisions.js'
+import { bounceOffWalls, collide } from '../../common/collisions.js'
+import { lineColor } from '../../common/colors.js'
+import { clamp, isInside } from '../../common/geometry.js'
+import { loadImage } from '../../common/images.js'
+import { GAP, PADDING, fitToScreen } from '../../common/layout.js'
+import { Panel } from '../../common/panel.js'
 import { drawPauseIcon } from '../../common/pause_icon.js'
-
-function loadImage (src) {
-  const image = new window.Image()
-  image.src = src
-  return image
-}
+import { makeDraggable } from '../../common/pointer.js'
 
 const grayPic = loadImage('./img/gray.png')
 const violetPic = loadImage('./img/violet.png')
 
-const BOX_WIDTH = 500
-const BOX_HEIGHT = 500
+const BOX_SIZE = 500
 const BALL_RADIUS = 25
 
-// the box in a frame, with a margin around it; from the box to the panel,
-// the copy that is not shown stays beyond the canvas border (see layout.js)
-const PADDING = 10
-const GAP = PADDING + 3
-
-const box = { left: PADDING, top: PADDING, right: PADDING + BOX_WIDTH, bottom: PADDING + BOX_HEIGHT }
-
-const inBox = (x, y) => x >= box.left && x <= box.right && y >= box.top && y <= box.bottom
+const box = { x: PADDING, y: PADDING, width: BOX_SIZE, height: BOX_SIZE }
 
 function drawBox (ctx) {
-  ctx.strokeStyle = 'darkCyan'
+  ctx.strokeStyle = lineColor()
   ctx.lineWidth = 1
-  ctx.strokeRect(box.left, box.top, BOX_WIDTH, BOX_HEIGHT)
+  ctx.strokeRect(PADDING, PADDING, BOX_SIZE, BOX_SIZE)
 }
 
-const clamp = (value, min, max) => Math.min(Math.max(value, min), max)
+// new balls are taken from the zone with a violet ball, a ball dropped
+// outside the box disappears; the pause button is a square after the zone
+const PANEL_WIDTH = BOX_SIZE / 4
+const ZONE_LENGTH = BOX_SIZE - PANEL_WIDTH
 
-const PANEL_WIDTH = BOX_WIDTH / 4
-
-// a part of the column right of the box, from the given point down,
-// and its copy for a portrait screen: the same part of the row under
-// the box, from the given point to the right
-class Panel {
-  constructor (from, length, drawPicture) {
-    this.places = [
-      { left: box.right + GAP, top: box.top + from, width: PANEL_WIDTH, height: length },
-      { left: box.left + from, top: box.bottom + GAP, width: length, height: PANEL_WIDTH }
-    ]
-
-    this.drawPicture = drawPicture
-  }
-
-  contains (x, y) {
-    return this.places.some(({ left, top, width, height }) =>
-      x >= left && x <= left + width && y >= top && y <= top + height
-    )
-  }
-
-  drawIt (ctx) {
-    ctx.strokeStyle = 'darkCyan'
-    ctx.lineWidth = 1
-
-    for (const { left, top, width, height } of this.places) {
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.08)'
-      ctx.fillRect(left, top, width, height)
-
-      this.drawPicture(ctx, left + width / 2, top + height / 2)
-
-      ctx.strokeRect(left, top, width, height)
-    }
-  }
-}
-
-// new balls are taken from the zone with a violet ball,
-// a ball dropped outside the box disappears
-const zone = new Panel(0, BOX_HEIGHT - PANEL_WIDTH, (ctx, cx, cy) =>
-  ctx.drawImage(violetPic, Math.floor(cx) - BALL_RADIUS, Math.floor(cy) - BALL_RADIUS)
-)
+const zone = new Panel({
+  box,
+  width: PANEL_WIDTH,
+  from: 0,
+  length: ZONE_LENGTH,
+  drawPicture: (ctx, cx, cy) =>
+    ctx.drawImage(violetPic, Math.floor(cx) - BALL_RADIUS, Math.floor(cy) - BALL_RADIUS)
+})
 
 let isOnPause = false
 
-const pauseButton = new Panel(BOX_HEIGHT - PANEL_WIDTH, PANEL_WIDTH, (ctx, cx, cy) =>
-  drawPauseIcon(ctx, cx, cy, isOnPause)
-)
+const pauseButton = new Panel({
+  box,
+  width: PANEL_WIDTH,
+  from: ZONE_LENGTH,
+  length: PANEL_WIDTH,
+  drawPicture: (ctx, cx, cy) => drawPauseIcon(ctx, cx, cy, isOnPause)
+})
 
 class Ball {
-  constructor (picture, r, x, y, vx, vy) {
+  constructor (picture, x, y) {
     this.picture = picture
-    this.r = r
+    this.r = BALL_RADIUS
 
     this.x = x
     this.y = y
 
-    this.vx = vx
-    this.vy = vy
+    this.vx = 0
+    this.vy = 0
+  }
+
+  inBox () {
+    return isInside(box, this.x, this.y)
   }
 
   isUnder (event) {
@@ -123,10 +91,10 @@ class Ball {
 
   // dropped with the center in the box, the ball is moved off the walls
   drop () {
-    if (!inBox(this.x, this.y)) return
+    if (!this.inBox()) return
 
-    this.x = clamp(this.x, box.left + this.r, box.right - this.r)
-    this.y = clamp(this.y, box.top + this.r, box.bottom - this.r)
+    this.x = clamp(this.x, box.x + this.r, box.x + box.width - this.r)
+    this.y = clamp(this.y, box.y + this.r, box.y + box.height - this.r)
   }
 
   drawIt (ctx) {
@@ -185,18 +153,21 @@ class Cue extends Ball {
   }
 }
 
-const cue = new Cue(grayPic, BALL_RADIUS, box.left + 250, box.top + 250, 0, 0)
+const cue = new Cue(grayPic, box.x + 250, box.y + 250)
 
 const balls = [
   cue,
-  new Ball(violetPic, BALL_RADIUS, box.left + 150, box.top + 250, 0, 0)
+  new Ball(violetPic, box.x + 150, box.y + 250)
 ]
 
 // the ball being dragged, it is a wall for the others
 let held = null
 
-const LANDSCAPE = [box.right + GAP + PANEL_WIDTH + PADDING, box.bottom + PADDING]
-const PORTRAIT = [box.right + PADDING, box.bottom + GAP + PANEL_WIDTH + PADDING]
+const SIZE = PADDING + BOX_SIZE + PADDING
+const SIZE_WITH_PANEL = PADDING + BOX_SIZE + GAP + PANEL_WIDTH + PADDING
+
+const LANDSCAPE = [SIZE_WITH_PANEL, SIZE]
+const PORTRAIT = [SIZE, SIZE_WITH_PANEL]
 
 const { cvs, ctx } = setupCanvas('boxCanvas', ...LANDSCAPE)
 
@@ -204,7 +175,7 @@ fitToScreen({ canvases: [cvs], landscape: LANDSCAPE, portrait: PORTRAIT })
 
 makeDraggable(cvs, (event) => {
   // no ball can be over the button: outside the box they disappear
-  if (pauseButton.contains(event.offsetX, event.offsetY)) {
+  if (pauseButton.isUnder(event)) {
     isOnPause = !isOnPause
     return undefined
   }
@@ -213,9 +184,9 @@ makeDraggable(cvs, (event) => {
   let ball = balls.findLast(ball => ball.isUnder(event))
 
   if (ball === undefined) {
-    if (!zone.contains(event.offsetX, event.offsetY)) return undefined
+    if (!zone.isUnder(event)) return undefined
 
-    ball = new Ball(violetPic, BALL_RADIUS, event.offsetX, event.offsetY, 0, 0)
+    ball = new Ball(violetPic, event.offsetX, event.offsetY)
     balls.push(ball)
   }
 
@@ -226,7 +197,7 @@ makeDraggable(cvs, (event) => {
 
     drop: () => {
       ball.drop()
-      if (!inBox(ball.x, ball.y)) balls.splice(balls.indexOf(ball), 1)
+      if (!ball.inBox()) balls.splice(balls.indexOf(ball), 1)
 
       held = null
     }

@@ -5,4 +5,4 @@ import { LANDSCAPE } from './parameters.js'
 const { cvs: backCVS, ctx: backCTX } = setupCanvas('back-canvas', ...LANDSCAPE)
 const { cvs: drawCVS, ctx: drawCTX } = setupCanvas('draw-canvas', ...LANDSCAPE)
 
-export { backCVS, backCTX, drawCVS, drawCTX }
+export { backCTX, backCVS, drawCTX, drawCVS }

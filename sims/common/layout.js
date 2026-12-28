@@ -3,10 +3,16 @@
 // here. Both copies are drawn always, and the canvases are cut to the scene
 // with the copy that suits the screen: right of it on a landscape screen,
 // under it on a portrait one; the other copy is outside, neither seen
-// nor touched. The 2 px border of a canvas takes the pointer too, so the gap
-// from the scene to the controls is at least 3 px more than the margin of
-// the canvas around the scene: then the other copy is 1 px beyond the border.
-//
+// nor touched
+
+// the margin of the canvas around a scene in a frame, px
+const PADDING = 10
+
+// from the scene to the controls: the 2 px border of a canvas takes the
+// pointer too, so with 3 px more than the margin the copy that is not shown
+// is 1 px beyond the border
+const GAP = PADDING + 3
+
 // landscape and portrait are [width, height] of the canvases; a resized
 // canvas is cleared, redraw() draws again what is not drawn every frame;
 // around is the margins of the boxes around the canvases
@@ -34,4 +40,4 @@ function fitToScreen ({ canvases, landscape, portrait, around = 0, redraw }) {
   fit()
 }
 
-export { fitToScreen }
+export { GAP, PADDING, fitToScreen }

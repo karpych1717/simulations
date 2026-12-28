@@ -1,10 +1,10 @@
-// balls have x, y, vx, vy and r; a box has left, top, right and bottom
+// balls have x, y, vx, vy and r; a box has x, y, width and height
 
 // elastic collision of two balls of equal mass: when they touch and come
 // closer, they exchange the velocity components along the line of centers.
 // A held ball works as a wall: it counts as resting and keeps its velocity,
 // the other ball bounces off it
-function collide (a, b, aHeld = false, bHeld = false) {
+function collide (a, b, aHeld, bHeld) {
   const dx = b.x - a.x
   const dy = b.y - a.y
   const distance = Math.hypot(dx, dy)
@@ -44,10 +44,10 @@ function collide (a, b, aHeld = false, bHeld = false) {
 
 // a ball past a wall and still moving outwards turns back
 function bounceOffWalls (ball, box) {
-  if (ball.x - ball.r < box.left && ball.vx < 0) ball.vx = -ball.vx
-  if (ball.x + ball.r > box.right && ball.vx > 0) ball.vx = -ball.vx
-  if (ball.y - ball.r < box.top && ball.vy < 0) ball.vy = -ball.vy
-  if (ball.y + ball.r > box.bottom && ball.vy > 0) ball.vy = -ball.vy
+  if (ball.x - ball.r < box.x && ball.vx < 0) ball.vx = -ball.vx
+  if (ball.x + ball.r > box.x + box.width && ball.vx > 0) ball.vx = -ball.vx
+  if (ball.y - ball.r < box.y && ball.vy < 0) ball.vy = -ball.vy
+  if (ball.y + ball.r > box.y + box.height && ball.vy > 0) ball.vy = -ball.vy
 }
 
-export { collide, bounceOffWalls }
+export { bounceOffWalls, collide }

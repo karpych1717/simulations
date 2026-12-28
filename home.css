@@ -2,14 +2,16 @@
    it, linked after this one */
 
 /* the colors of the site, the canvases take them from here too, see
-   sims/common/colors.js; the first three are r, g, b, as they go with
+   sims/common/colors.js; the first four are r, g, b, as they go with
    different opacities */
 :root {
   --text: 149, 176, 224;
   --line: 0, 139, 139;
   --dark: 4, 4, 20;
-  --bright: #d6e2ff;
+  --bright: 214, 226, 255;
   --canvas: #161935;
+  --panel: #232d4b;
+  --panel-bright: #46557d;
 }
 
 html {
@@ -36,8 +38,7 @@ a {
   color: rgb(var(--text));
 }
 
-/* the header: the logo and the title of the site, then the name of
-   the simulation */
+/* the header: the title of the site, then the name of the simulation */
 header {
   display: flex;
   align-items: center;
@@ -50,10 +51,6 @@ header {
 }
 
 .site-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5em;
-
   padding: 0.5em 0;
 
   text-decoration: none;
@@ -64,15 +61,6 @@ header {
 .sim-name {
   font-size: 22px;
   color: rgba(var(--text), 0.6);
-}
-
-#logo {
-  width: 50px;
-  height: 50px;
-
-  padding: 4px;
-
-  border-radius: 15px;
 }
 
 /* a simulation, each canvas is in its box */
@@ -94,7 +82,7 @@ canvas {
 
   user-select: none;
 
-  border: 2px solid rgb(var(--line));
+  border: 2px solid rgba(var(--line), 0.6);
   background-color: var(--canvas);
 }
 
@@ -147,7 +135,7 @@ canvas {
 
   font-size: 18px;
   line-height: 1.6;
-  color: rgba(var(--text), 0.85);
+  color: rgba(var(--bright), 0.8);
 }
 
 /* a phone shows a simulation page about half its size */

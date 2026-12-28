@@ -1,4 +1,4 @@
-import { BRIGHT, lineColor, textColor } from '../../../common/colors.js'
+import { BRIGHT, PANEL, PANEL_BRIGHT, lineColor, textColor } from '../../../common/colors.js'
 import { font } from '../../../common/font.js'
 import { isInside } from '../../../common/geometry.js'
 import { withoutBar } from '../nature/names.js'
@@ -146,7 +146,7 @@ function drawPalette (ctx) {
 // a button or a tab is its name, the chosen tabs are brighter, and the
 // name of the button as bright
 function drawButton (ctx, button) {
-  ctx.fillStyle = isChosen(button) ? 'rgba(255, 255, 255, 0.18)' : 'rgba(255, 255, 255, 0.08)'
+  ctx.fillStyle = isChosen(button) ? PANEL_BRIGHT : PANEL
   ctx.fillRect(button.x, button.y, button.width, button.height)
 
   ctx.fillStyle = isChosen(button) || button.clear ? BRIGHT : textColor(0.7)

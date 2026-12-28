@@ -1,7 +1,7 @@
-import { darkColor, lineColor, textColor } from '../../common/colors.js'
+import { PANEL, darkColor, lineColor, textColor } from '../../common/colors.js'
 import { font } from '../../common/font.js'
 import { isInside } from '../../common/geometry.js'
-import { SLIDER_BACK, SLIDER_WIDTH, Slider, grabSlider } from '../../common/slider.js'
+import { SLIDER_WIDTH, Slider, grabSlider } from '../../common/slider.js'
 import { axes, drawFrame } from './axes.js'
 import { MAX_HARMONICS } from './curves.js'
 
@@ -59,7 +59,7 @@ class Button {
   // a blocked button is covered with a transparent dark square
   drawIt (ctx, isBlocked) {
     for (const { x, y, width, height } of this.places) {
-      ctx.fillStyle = SLIDER_BACK
+      ctx.fillStyle = PANEL
       ctx.fillRect(x, y, width, height)
 
       this.drawFace(ctx, x + width / 2, y + height / 2)

@@ -30,7 +30,7 @@
 .sim-link > a:hover,
 .sim-link > a:focus-visible {
   outline: none;
-  color: var(--bright);
+  color: rgb(var(--bright));
 }
 
 .sim-link > a:hover img,

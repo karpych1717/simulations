@@ -16,11 +16,11 @@ const yToPx = (y) => CENTER_Y - y / PIXEL_SIZE
 const xToNumber = (px) => (px - CENTER_X) * PIXEL_SIZE
 const yToNumber = (px) => (CENTER_Y - px) * PIXEL_SIZE
 
-// the frame of a block: a line just outside it, 2 px as the border
+// the frame of a block: a line just outside it, the same as the border
 // of the canvas
 function drawFrame (ctx, { x, y, width, height }) {
   ctx.lineWidth = 2
-  ctx.strokeStyle = lineColor()
+  ctx.strokeStyle = lineColor(0.6)
   ctx.strokeRect(x - 1, y - 1, width + 2, height + 2)
 }
 

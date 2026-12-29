@@ -49,25 +49,39 @@
   border-spacing: 4px;
 }
 
+.bestiary-list th {
+  padding: 0 0.82em;
+
+  font-size: 0.85em;
+  font-weight: normal;
+  text-align: center;
+  color: rgba(var(--text), 0.6);
+}
+
 .bestiary-list td {
   padding: 0.25em 0.7em;
-  vertical-align: baseline;
+  vertical-align: middle;
 
   /* the tile over the color of the canvas, as it is in the palette */
   background: linear-gradient(var(--tile), var(--tile)) var(--canvas);
 }
 
 .bestiary-list td:first-child {
-  min-width: 3em;
   color: rgb(var(--bright));
 }
 
-.bestiary-list td:last-child {
-  color: rgba(var(--text), 0.6);
+/* the quarks, only the hadrons have this column, the third of four */
+.bestiary-list td:nth-child(3):not(:last-child) {
+  text-align: center;
 }
 
-/* the bar of an antiparticle over the first letter, as high over it as
-   on the canvas: its top is put by bestiary.js */
+/* an index does not make its line higher, so all the text is in the middle */
+.bestiary-list sub {
+  line-height: 0;
+}
+
+/* the bar of an antiparticle over the first letter, and over the heading of
+   their column, as high as on the canvas: its top is put by bestiary.js */
 .bestiary-list .bar {
   position: relative;
 }

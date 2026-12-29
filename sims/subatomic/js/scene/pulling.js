@@ -1,5 +1,5 @@
 import { antiparticle, lightQuark, partnersFor } from '../nature/hadrons.js'
-import { isInSight } from './field.js'
+import { SIDE, isInSight } from './field.js'
 import { groups, isPulling, isSnug } from './groups.js'
 import { closeRing, makeJunction, makeParticle } from './making.js'
 import { link, tie } from './ropes.js'
@@ -26,8 +26,14 @@ function place (particle) {
   else pullEnds(particle, anchor)
 }
 
-// they come out of the palette one after another, a little apart
-const outOf = (anchor, i) => ({ x: anchor.x, y: anchor.y + 4 * i })
+// they come out of their cell of the palette a little apart across the way to
+// the field, so they part to the sides of it: the palette is under the field
+// on a portrait screen, else right of it
+const APART = 4 // px
+
+const outOf = ({ x, y }, i) => y > SIDE
+  ? { x: x + APART * i, y }
+  : { x, y: y + APART * i }
 
 // the others go under the ones on the scene
 function pull (others, ropes) {

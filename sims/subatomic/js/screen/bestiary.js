@@ -4,8 +4,7 @@ import { SETS } from './bestiary_texts.js'
 
 // the bestiary under the canvas: a button for each set, and the chosen one:
 // what such particles are, then its groups, each with what it is and the
-// list of its particles, a particle a row: its symbol, its name, for
-// a hadron its quarks, and its antiparticle
+// table of its particles
 
 const make = (tag, className, text) => {
   const element = document.createElement(tag)
@@ -14,19 +13,19 @@ const make = (tag, className, text) => {
   return element
 }
 
-// a letter with a bar over it, as on the canvas (see label.js): an eighth
-// of the size over the top of the letter, a twelfth thick. The styles draw
+// letters with a bar over them, as on the canvas (see label.js): an eighth
+// of the size over the top of the letters, a twelfth thick. The styles draw
 // it down from the top of the span, the ascent of its font over the
-// baseline, so it is put by the heights of the letter and the font
+// baseline, so it is put by the heights of the letters and the font
 const BAR_GAP = 1 / 8
 const BAR_WIDTH = 1 / 12
 const metrics = document.createElement('canvas').getContext('2d')
 
-function barOver (letter) {
-  const span = make('span', 'bar', letter)
+function barOver (letters) {
+  const span = make('span', 'bar', letters)
 
   metrics.font = '100px ' + getComputedStyle(document.getElementById('bestiary')).fontFamily
-  const { fontBoundingBoxAscent, actualBoundingBoxAscent } = metrics.measureText(letter)
+  const { fontBoundingBoxAscent, actualBoundingBoxAscent } = metrics.measureText(letters)
   const top = (fontBoundingBoxAscent - actualBoundingBoxAscent) / 100 - BAR_GAP - BAR_WIDTH / 2
 
   span.style.setProperty('--bar-top', top + 'em')
@@ -46,38 +45,54 @@ function symbolOf (symbol) {
   return span
 }
 
-// the quarks of a hadron, an antiquark with a bar, of π⁰ both ways
-function quarksCell ({ contents }) {
-  const cell = make('td')
-  cell.append('кварки ')
-  contents.forEach((content, i) => {
-    if (i > 0) cell.append(' або ')
-    cell.append(...content.map(symbolOf))
-  })
-  return cell
+// the columns of a table: the heading of each one, and what is in its cell
+// for a particle, both made anew for each table. The quarks are for the
+// hadrons only, an antiquark with a bar, of π⁰ both ways
+const SYMBOL = {
+  heading: () => 'позначка',
+  partsOf: ({ symbol }) => [symbolOf(symbol)]
+}
+const NAME = {
+  heading: () => 'назва',
+  partsOf: ({ name }) => [name]
+}
+const QUARKS = {
+  heading: () => 'кварки',
+  partsOf: ({ contents }) => contents.flatMap((content, i) =>
+    [...(i > 0 ? [' або '] : []), ...content.map(symbolOf)]
+  )
+}
+const ANTIPARTICLE = {
+  heading: () => barOver('анти'),
+  partsOf: ({ anti }) => [symbolOf(anti)]
 }
 
-function rowOf (entry) {
-  const { symbol, name, anti } = entry
+const isHadron = ({ contents }) => contents !== undefined && contents[0].every(isQuark)
+
+// a row of cells, td or th, by what is in each
+function rowOf (tag, cells) {
   const row = make('tr')
-  const [sign, title, antiparticle] = [0, 1, 2].map(() => make('td'))
 
-  sign.append(symbolOf(symbol))
-  title.textContent = name
-  if (anti === symbol) antiparticle.textContent = 'сам собі античастинка'
-  else antiparticle.append('античастинка ', symbolOf(anti))
+  for (const parts of cells) {
+    const cell = make(tag)
+    cell.append(...parts)
+    row.append(cell)
+  }
 
-  row.append(sign, title)
-  if (entry.contents?.[0].every(isQuark)) row.append(quarksCell(entry))
-  row.append(antiparticle)
   return row
 }
 
-// a group is a table of tiles of the background of its cells in the palette
+// a group is a table, a particle a row, of tiles of the background of its
+// cells in the palette
 function listOf (entries) {
+  const columns = [SYMBOL, NAME, ...(isHadron(entries[0]) ? [QUARKS] : []), ANTIPARTICLE]
   const list = make('table', 'bestiary-list')
+
   list.style.setProperty('--tile', entries[0].back)
-  list.append(...entries.map(rowOf))
+  list.append(
+    rowOf('th', columns.map(({ heading }) => [heading()])),
+    ...entries.map(entry => rowOf('td', columns.map(({ partsOf }) => partsOf(entry))))
+  )
   return list
 }
 

@@ -7,14 +7,14 @@ const SLIDER_WIDTH = 34
 
 // from the ends of the frame to the ends of the track, and to the farthest
 // centers of the knob
-const PADDING = 10
-const END = PADDING + 5
+const TRACK_FROM = 10
+const END = TRACK_FROM + 5
 
 // a slider drawn on a canvas, read its value from slider.value. It is drawn
 // in each of its places, all of them show the same value: a vertical one,
 // the min at the bottom, and a horizontal one, the vertical one turned
-// clockwise, the min on the left (see layout.js). The label is beyond
-// the min end, the value beyond the max end
+// clockwise, the min on the left (see layout.js); one of the two may be
+// left out. The label is beyond the min end, the value beyond the max end
 class Slider {
   constructor ({
     vertical, horizontal, // { x, y, length }, x and y of the frame corner
@@ -23,10 +23,17 @@ class Slider {
     label = '', // in the slider color
     showValue = false // rounded to hundredths
   }) {
-    this.places = [
-      { ...vertical, width: SLIDER_WIDTH, height: vertical.length, isHorizontal: false },
-      { ...horizontal, width: horizontal.length, height: SLIDER_WIDTH, isHorizontal: true }
-    ]
+    this.places = []
+    if (vertical !== undefined) {
+      this.places.push({
+        ...vertical, width: SLIDER_WIDTH, height: vertical.length, isHorizontal: false
+      })
+    }
+    if (horizontal !== undefined) {
+      this.places.push({
+        ...horizontal, width: horizontal.length, height: SLIDER_WIDTH, isHorizontal: true
+      })
+    }
 
     this.min = min
     this.max = max
@@ -85,7 +92,7 @@ class Slider {
 
     ctx.fillStyle = PANEL_BRIGHT
     ctx.beginPath()
-    ctx.roundRect(SLIDER_WIDTH / 2 - 5, PADDING, 10, length - 2 * PADDING, 5)
+    ctx.roundRect(SLIDER_WIDTH / 2 - 5, TRACK_FROM, 10, length - 2 * TRACK_FROM, 5)
     ctx.fill()
 
     const relative = (this.value - this.min) / (this.max - this.min)
@@ -94,7 +101,7 @@ class Slider {
     // the track is filled from the min end to the knob
     ctx.fillStyle = this.color
     ctx.beginPath()
-    ctx.roundRect(SLIDER_WIDTH / 2 - 5, knobY, 10, length - PADDING - knobY, 5)
+    ctx.roundRect(SLIDER_WIDTH / 2 - 5, knobY, 10, length - TRACK_FROM - knobY, 5)
     ctx.fill()
 
     ctx.beginPath()

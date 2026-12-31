@@ -3,11 +3,10 @@ import { antiparticle, withAntiparticles } from './hadrons.js'
 import { bar } from './names.js'
 import { PARTICLES, isAnti } from './particles.js'
 
-// how the particles become others by the weak force, by their names. The
-// tables are only for the answers below them; their ways are as in
-// withAntiparticles
+// how the particles become others by the weak force, by their names. The ways
+// in the tables are as in withAntiparticles
 
-// the ways of a W, by their numbers
+// the numbers of the ways of a W, its channels
 const [E, MU, TAU, UD, CS] = [0, 1, 2, 3, 4]
 const W_WAYS = [
   [1, 'e⁺', 'νₑ'],
@@ -17,15 +16,13 @@ const W_WAYS = [
   [3, 'c', bar('s')]
 ]
 
-// the charge is kept: the W one gives off when it becomes the other
+// the W one gives off when it becomes the other: the charge is kept
 const wBetween = (name, into) =>
   PARTICLES[name].charge > PARTICLES[into].charge ? 'W⁺' : 'W⁻'
 
-// what one becomes when it gives off a W, and the ways this W may go. But
-// for the one of the t-quark it is virtual: it takes part in no weak
-// interaction, ages twice as fast and decays only as far as the energy lets
-// it: from b into all, from c, s and τ into eν, μν and a light meson, from
-// d of the neutron and the muon into eν
+// what one becomes when it gives off a W. The W of the t-quark is a real one.
+// The others are virtual, they take part in no weak interactions, age twice as
+// fast and decay only by the channels they have the energy for
 const WEAK_CHANGES = {
   t: { into: 'b' },
   b: { into: 'c', channels: [E, MU, TAU, UD, CS] },
@@ -36,7 +33,7 @@ const WEAK_CHANGES = {
   'μ⁻': { into: 'νμ', channels: [E] }
 }
 
-// a virtual W a pion or a kaon annihilates into goes into μν
+// of the virtual W a pion or a kaon annihilates into
 const MESON_CHANNELS = [MU]
 
 function weakChange (name) {
@@ -46,9 +43,9 @@ function weakChange (name) {
   return { into: changed, w: wBetween(name, changed), channels }
 }
 
-// what one becomes when it takes in a W. A quark mostly the pair of its
-// generation, another as rarely as the CKM matrix says; never t, it is too
-// heavy for that, so b takes no W⁺. A lepton the pair of its generation
+// what one becomes when it takes in a W: the pair in its generation, and
+// a quark sometimes another one, as rarely as the CKM matrix says. But never t,
+// it is too heavy, so b takes no W⁺
 const TAKING_W = withAntiparticles({
   u: [[0.95, 'd'], [0.05, 's'], [0.00001, 'b']],
   c: [[0.05, 'd'], [0.95, 's'], [0.0017, 'b']],
@@ -78,11 +75,9 @@ function hitOf (neutrino) {
   return { lepton, w: wBetween(neutrino, lepton) }
 }
 
-// the ones that take part in the weak interaction: a quark or a lepton
-// takes in one of these bosons, a Z and a Z, or a W⁺ and a W⁻, become
-// a Higgs
 const isWeakBoson = (name) => ['W⁺', 'W⁻', 'Z'].includes(name)
 
+// a Z and a Z, or a W⁺ and a W⁻, become a Higgs
 const areHiggsPair = (one, other) => isWeakBoson(one) && antiparticle(one) === other
 
 export {

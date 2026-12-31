@@ -1,13 +1,13 @@
 import { font } from '../../../common/font.js'
 import { hasBar, splitIndex, withoutBar } from '../nature/names.js'
 
-// the index of a name is this much smaller than its letters and this much
-// lower, by their size. The charge is over the index, as in print
+// how large the index of a name is and how much lower, by the size of the
+// letters. The charge is over the index, as in print
 const INDEX_SIZE = 0.6
 const INDEX_DROP = 0.3
 
-// a name centered at the point; the bar is drawn by hand, as fonts put the
-// combining one off some letters, as off ν
+// centered at the point; the bar is drawn by hand, as fonts put the combining
+// one off some letters
 function fillLabel (ctx, name, x, y, size) {
   const label = withoutBar(name)
   const [letters, index, rest] = splitIndex(label)

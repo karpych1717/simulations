@@ -15,7 +15,6 @@ function loadImage (src) {
   return image
 }
 
-// all that were asked for
 const picturesLoaded = () => Promise.all(loading)
 
 export { loadImage, picturesLoaded }

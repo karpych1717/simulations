@@ -1,5 +1,5 @@
 import {
-  OSCILLATION_TIME, clockName, isOscillating, lifetimeOf, productsOf
+  OSCILLATION_TIME, clockName, givesFree, givesOffW, isOscillating, lifetimeOf, productsOf
 } from '../nature/decays.js'
 import { antiparticle, heaviestQuark } from '../nature/hadrons.js'
 import { isQuark } from '../nature/particles.js'
@@ -9,12 +9,11 @@ import { DECAY_SPEED, SPLIT_SPEED, giveOffW, giveWay, release } from './emitting
 import { centerOf } from './field.js'
 import { contentOf, groups, isPulling, nameOf } from './groups.js'
 import { become } from './making.js'
+import { paceOf } from './overload.js'
 import { tie } from './ropes.js'
-import { busyParticles, remove, scene } from './scene.js'
+import { busyParticles, isVirtual, remove, scene } from './scene.js'
 
-// the elementary ones that are not busy age, a virtual W twice as fast, and
-// when the time of one is over, it gives off a W, changes its kind or
-// decays
+// in an overload what may give a photon or a neutrino does only that
 function ageParticles (dt) {
   const busy = busyParticles()
   const aging = scene.particles.filter(particle =>
@@ -22,22 +21,23 @@ function ageParticles (dt) {
   )
 
   for (const particle of aging) {
-    particle.age += particle.virtual ? 2 * dt : dt
-    if (particle.age < lifetimeOf(particle.name)) continue
+    const { name, channels } = particle
 
-    const products = productsOf(particle.name, particle.virtual)
+    particle.age += (isVirtual(particle) ? 2 : 1) * paceOf(givesFree(name, channels)) * dt
+    if (particle.age < lifetimeOf(name)) continue
 
-    if (products.length === 0) giveOffW(particle, randomAngle())
+    const products = productsOf(name, channels, scene.isOverloaded)
+
+    if (givesOffW(products)) giveOffW(particle, randomAngle())
     else if (products.length === 1) become(particle, products[0])
     else decay(particle, products)
   }
 }
 
-// the particle gives way to two that fly apart along a random line, a quark
-// and an antiquark on a rope; the ones of a virtual W are as slow as the
-// others, so they are a meson at once
+// the particle gives way to two that fly apart, a quark and an antiquark on
+// a rope; the ones of a virtual W are slow, so they are a meson at once
 function decay (particle, products) {
-  const isFast = products.every(isQuark) && !particle.virtual
+  const isFast = products.every(isQuark) && !isVirtual(particle)
 
   remove(scene.particles, particle)
   const [one, other] = release(products, particle, isFast ? DECAY_SPEED : SPLIT_SPEED)
@@ -48,33 +48,34 @@ function decay (particle, products) {
   }
 }
 
-// the time a hadron has lived, ms, goes by its name and its particles: one
-// that changes is a new one, and starts its time anew
+// the key of its time in scene.clocks: when its name or its particles change,
+// the hadron is a new one, and its time starts anew
 const clockOf = (group) => clockName(nameOf(group)) +
   group.particles.map(({ id }) => id).sort((a, b) => a - b).join(' ')
 
 const ageOf = (group) => scene.clocks.get(clockOf(group)) ?? 0
 
-// a hadron ages when none of it is busy, but not on its way out of the
-// palette, and decays when its time is over; an oscillating one changes in
-// its time
+// a hadron does not age while a part of it is busy, nor on its way out of the
+// palette
 function ageHadrons (dt) {
   const busy = busyParticles()
   const living = new Set()
 
   for (const group of groups()) {
-    const lifetime = lifetimeOf(nameOf(group))
+    const name = nameOf(group)
+    const lifetime = lifetimeOf(name)
     if (lifetime === undefined || isPulling(group)) continue
 
     const isBusy = group.particles.some(particle => busy.has(particle))
-    const before = ageOf(group)
-    const age = isBusy ? before : before + dt
+    const clock = clockOf(group)
+    const before = scene.clocks.get(clock) ?? 0
+    const age = isBusy ? before : before + paceOf(givesFree(name)) * dt
 
-    living.add(clockOf(group))
-    scene.clocks.set(clockOf(group), age)
+    living.add(clock)
+    scene.clocks.set(clock, age)
 
     if (age >= lifetime) decayHadron(group)
-    else if (isOscillating(nameOf(group)) && turnsBy(age) > turnsBy(before)) oscillate(group)
+    else if (isOscillating(name) && turnsBy(age) > turnsBy(before)) oscillate(group)
   }
 
   // the hadrons that are no more forget their time
@@ -86,7 +87,7 @@ function ageHadrons (dt) {
 // how many times an oscillating hadron of this age has changed
 const turnsBy = (age) => Math.floor(age / OSCILLATION_TIME)
 
-// the quark and the antiquark of a meson swap their flavors
+// the quark and the antiquark swap their flavors
 function oscillate (group) {
   const [one, other] = group.particles.filter(({ name }) => isQuark(name))
   const { name } = one
@@ -95,20 +96,19 @@ function oscillate (group) {
   other.name = antiparticle(name)
 }
 
-// a hadron gives way to what it becomes, or its heaviest quark gives off
-// a W
 function decayHadron (group) {
-  const products = productsOf(nameOf(group))
-  if (products.length === 0) {
+  const products = productsOf(nameOf(group), undefined, scene.isOverloaded)
+  if (givesOffW(products)) {
     decayWeakly(group)
     return
   }
 
   const made = giveWay([group], products, centerOf(group.particles))
-  made.filter(({ name }) => isWeakBoson(name)).forEach(w => { w.virtual = MESON_CHANNELS })
+  made.filter(({ name }) => isWeakBoson(name)).forEach(w => { w.channels = MESON_CHANNELS })
 }
 
-// the virtual W flies off the quark outward, the hadron the other way
+// the heaviest quark gives off a virtual W outward, and the hadron flies the
+// other way
 function decayWeakly (group) {
   const { particles } = group
   const heaviest = heaviestQuark(contentOf(group))

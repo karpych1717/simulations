@@ -12,7 +12,7 @@ const SWEEP_TIME = 5000
 
 const PIXELS = WIDTH * HEIGHT
 
-// the center of the picture, where the black hole sits
+// of the picture, where the black hole is
 const MIDDLE_X = WIDTH / 2
 const MIDDLE_Y = HEIGHT / 2
 
@@ -32,7 +32,7 @@ const FRONT_SPEED = dist[order[PIXELS - 1]] / SWEEP_TIME
 
 const lens = {
   source: null, // original picture, 32-bit pixels
-  shown: null, // what is on the canvas now
+  shown: null, // what is on the canvas now, and the same as 32-bit pixels
   shown32: null,
 
   thetaE: null, // Einstein radius the front is spreading
@@ -92,11 +92,10 @@ function lensStep (einsteinRadius, discRadius, dt) {
   backCTX.putImageData(lens.shown, PADDING, PADDING)
 }
 
-// lens equation: the light seen at distance r from the center left the
-// source at r - thetaE^2 / r and was bent outwards by the mass,
-// so the picture looks pushed away from the center; inside the Einstein
-// ring it is less than 0: the light came from the other side of the center;
-// the point takes the color of the source pixel there
+// the lens equation: the light seen at the distance r from the center left the
+// source at r - thetaE^2 / r, so the picture looks pushed away from the center.
+// Inside the Einstein ring this is less than 0: the light came from the other
+// side of the center
 function sourceColor (dx, dy) {
   const k = 1 - lens.thetaE2 / (dx * dx + dy * dy)
 
@@ -136,7 +135,12 @@ function paintPixel (i) {
     b += (color >>> 16 & 255) * alpha
   }
 
-  lens.shown32[i] = a === 0 ? 0 : (
+  if (a === 0) {
+    lens.shown32[i] = 0
+    return
+  }
+
+  lens.shown32[i] = (
     Math.round(a / 4) << 24 |
     Math.round(b / a) << 16 |
     Math.round(g / a) << 8 |

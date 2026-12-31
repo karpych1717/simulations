@@ -21,10 +21,10 @@
 
   <link rel='icon' type='image/png' href='../../cat.png'>
 
-  <!-- the cat of the loading starts at a random angle, see home.css -->
+  <!-- the cat of the loading starts at a random angle, see common.css -->
   <script>document.documentElement.style.setProperty('--cat-start', Math.random())</script>
 
-  <link rel='stylesheet' type='text/css' href='../../home.css'>
+  <link rel='stylesheet' type='text/css' href='../../common.css'>
 </head>
 <body>
 
@@ -35,7 +35,7 @@
 
   <div id='canvas-div'>
     <div class='canvas-box loading'>
-      <canvas id='boxCanvas' width='500' height='500'></canvas>
+      <canvas id='boxCanvas' width='520' height='520'></canvas>
     </div>
   </div>
 
@@ -50,7 +50,8 @@
       Відпустіть — і він рушить.
       Фіолетові кулі можна перетягувати й брати нові з панелі;
       викинута за межі поля куля зникає.
-      Кнопка внизу праворуч — пауза і старт.
+      Кнопки внизу праворуч — пауза й очищення поля:
+      лишається тільки сірий м'яч.
     </p>
   </div>
 

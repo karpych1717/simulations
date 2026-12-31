@@ -2,11 +2,10 @@ import { compositeName } from '../nature/hadrons.js'
 import { PARTICLES } from '../nature/particles.js'
 import { centerOf, distanceBetween, radiusOf } from './field.js'
 import { ropeLength } from './ropes.js'
-import { scene } from './scene.js'
+import { isVirtual, scene } from './scene.js'
 
-// a group is the particles, junctions and ropes joined together: a hadron,
-// positronium, a glueball, a hadron that comes out of the palette, or
-// a particle alone. It is not kept anywhere, the ropes tell the groups
+// a group is the particles, junctions and ropes joined together, or a particle
+// alone. The groups are not kept anywhere, they are found by the ropes
 function groups () {
   const { particles, junctions, ropes } = scene
   const parent = new Map()
@@ -29,16 +28,16 @@ function groups () {
   return [...found.values()]
 }
 
-// the group of the particle
 const groupOf = (particle) => groups().find(group => group.particles.includes(particle))
 
-function removeGroup (group) {
+function removeGroups (gone) {
   for (const kind of ['particles', 'junctions', 'ropes']) {
-    scene[kind] = scene[kind].filter(item => !group[kind].includes(item))
+    const items = new Set(gone.flatMap(group => group[kind]))
+    scene[kind] = scene[kind].filter(item => !items.has(item))
   }
 }
 
-// the names of its particles (see ../nature/hadrons.js)
+// see ../nature/hadrons.js
 const contentOf = (group) => group.particles.map(({ name }) => name)
 
 // undefined for a particle alone and for a hadron with no name
@@ -46,20 +45,19 @@ const nameOf = (group) => compositeName(contentOf(group))
 
 // a virtual W has no charge to feel
 const isCharged = (group) => group.particles
-  .filter(particle => !particle.virtual)
+  .filter(particle => !isVirtual(particle))
   .reduce((sum, { name }) => sum + PARTICLES[name].charge, 0) !== 0
 
 // one on its way out of the palette
 const isPulling = (group) => group.ropes.some(rope => rope.pulling)
 
-// a group is snug when no rope is longer than at rest by this, px
-const SNUG = 12
+// no rope of it is much longer than at rest
+const SNUG = 12 // px
 
 const isSnug = (group) => group.ropes.every(rope => ropeLength(rope) <= rope.rest + SNUG)
 
-// the circle around a snug hadron, this far past its particles, px;
-// undefined for the others
-const CIRCLE_GAP = 6
+// the circle around a snug hadron, undefined for the others
+const CIRCLE_GAP = 6 // from its particles, px
 
 function circleOf (group) {
   const { particles } = group
@@ -74,5 +72,5 @@ function circleOf (group) {
 }
 
 export {
-  circleOf, contentOf, groupOf, groups, isCharged, isPulling, isSnug, nameOf, removeGroup
+  circleOf, contentOf, groupOf, groups, isCharged, isPulling, isSnug, nameOf, removeGroups
 }

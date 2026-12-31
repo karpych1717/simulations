@@ -2,9 +2,10 @@ import { hasBar, splitIndex, withoutBar } from '../nature/names.js'
 import { isQuark } from '../nature/particles.js'
 import { SETS } from './bestiary_texts.js'
 
-// the bestiary under the canvas: a button for each set, and the chosen one:
-// what such particles are, then its groups, each with what it is and the
-// table of its particles
+// the bestiary under the canvas:
+// - a button for each set of particles;
+// - what the particles of the chosen set are;
+// - its groups, each with what it is and the table of its particles
 
 const make = (tag, className, text) => {
   const element = document.createElement(tag)
@@ -13,10 +14,8 @@ const make = (tag, className, text) => {
   return element
 }
 
-// letters with a bar over them, as on the canvas (see label.js): an eighth
-// of the size over the top of the letters, a twelfth thick. The styles draw
-// it down from the top of the span, the ascent of its font over the
-// baseline, so it is put by the heights of the letters and the font
+// letters with a bar over them, as on the canvas (see label.js), by the size of
+// the font
 const BAR_GAP = 1 / 8
 const BAR_WIDTH = 1 / 12
 const metrics = document.createElement('canvas').getContext('2d')
@@ -24,7 +23,10 @@ const metrics = document.createElement('canvas').getContext('2d')
 function barOver (letters) {
   const span = make('span', 'bar', letters)
 
-  metrics.font = '100px ' + getComputedStyle(document.getElementById('bestiary')).fontFamily
+  // the styles put the bar down from the top of the span, that is as high over
+  // the letters as the ascent of the font is more than theirs
+  const { fontFamily } = window.getComputedStyle(document.getElementById('bestiary'))
+  metrics.font = '100px ' + fontFamily
   const { fontBoundingBoxAscent, actualBoundingBoxAscent } = metrics.measureText(letters)
   const top = (fontBoundingBoxAscent - actualBoundingBoxAscent) / 100 - BAR_GAP - BAR_WIDTH / 2
 
@@ -32,8 +34,8 @@ function barOver (letters) {
   return span
 }
 
-// a symbol with the bar over its first letter drawn by the styles, as the
-// fonts put the combining one off some letters, and its index a subscript
+// the bar over the first letter is drawn by the styles, as the fonts put the
+// combining one off some letters
 function symbolOf (symbol) {
   const span = make('span')
   const [letters, index, rest] = splitIndex(withoutBar(symbol))
@@ -45,23 +47,26 @@ function symbolOf (symbol) {
   return span
 }
 
-// the columns of a table: the heading of each one, and what is in its cell
-// for a particle, both made anew for each table. The quarks are for the
-// hadrons only, an antiquark with a bar, of π⁰ both ways
+// the columns of a table:
+// - heading(): made anew for each table;
+// - partsOf(particle): what is in its cell
 const SYMBOL = {
-  heading: () => 'позначка',
+  heading: () => 'символ',
   partsOf: ({ symbol }) => [symbolOf(symbol)]
 }
 const NAME = {
   heading: () => 'назва',
   partsOf: ({ name }) => [name]
 }
+
+// for the hadrons only
 const QUARKS = {
-  heading: () => 'кварки',
+  heading: () => 'склад',
   partsOf: ({ contents }) => contents.flatMap((content, i) =>
     [...(i > 0 ? [' або '] : []), ...content.map(symbolOf)]
   )
 }
+
 const ANTIPARTICLE = {
   heading: () => barOver('анти'),
   partsOf: ({ anti }) => [symbolOf(anti)]
@@ -69,7 +74,7 @@ const ANTIPARTICLE = {
 
 const isHadron = ({ contents }) => contents !== undefined && contents[0].every(isQuark)
 
-// a row of cells, td or th, by what is in each
+// of the cells td or th, by what is in each
 function rowOf (tag, cells) {
   const row = make('tr')
 
@@ -82,8 +87,7 @@ function rowOf (tag, cells) {
   return row
 }
 
-// a group is a table, a particle a row, of tiles of the background of its
-// cells in the palette
+// a table of the particles, on the background of their cells in the palette
 function listOf (entries) {
   const columns = [SYMBOL, NAME, ...(isHadron(entries[0]) ? [QUARKS] : []), ANTIPARTICLE]
   const list = make('table', 'bestiary-list')
@@ -96,8 +100,7 @@ function listOf (entries) {
   return list
 }
 
-// the particles of a set, each with the symbol of its antiparticle, the same
-// for its own one
+// the particles of a set, each with the symbol of its antiparticle
 const entriesOf = ([particles, antiparticles]) =>
   particles.map((cell, i) => ({ ...cell, anti: antiparticles[i].symbol }))
 

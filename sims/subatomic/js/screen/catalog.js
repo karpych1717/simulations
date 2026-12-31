@@ -4,11 +4,10 @@ import {
 import { withoutBar } from '../nature/names.js'
 import { PARTICLES, isElementary, isQuark } from '../nature/particles.js'
 
-// the particles there are to take, with their names and colors: the palette
-// draws them as its cells, the bestiary lists them in its tables
+// the particles there are to take: the cells of the palette, that are listed in
+// the tables of the bestiary too
 
-// the elementary particles as in the chart of the Standard Model: three
-// columns of generations of quarks and leptons, the gauge bosons, the Higgs
+// as in the chart of the Standard Model
 const ELEMENTARY_ROWS = [
   ['u', 'c', 't', 'g', 'H'],
   ['d', 's', 'b', 'γ'],
@@ -16,8 +15,7 @@ const ELEMENTARY_ROWS = [
   ['νₑ', 'νμ', 'ντ', 'W⁺']
 ]
 
-// the mesons and the baryons by rows: the light ones, then with s, c and
-// b quarks, by the heaviest one, so φ, of s and s̄, is a strange one
+// the hadrons go by their heaviest quark: the light ones, then with s, c and b
 const MESON_ROWS = [
   ['π⁺', 'π⁰'],
   ['K⁺', 'K⁰', 'φ'],
@@ -31,7 +29,7 @@ const BARYON_ROWS = [
   ['Ω⁻']
 ]
 
-// the ones with c, then with b
+// the baryons with c and b
 const HEAVY_ROWS = [
   ['Λc⁺', 'Σc⁺⁺', 'Σc⁰', 'Ξc⁺', 'Ξc⁰'],
   ['Ωc⁰', 'Ξcc⁺⁺', 'Ξcc⁺', 'Ωcc⁺'],
@@ -39,7 +37,6 @@ const HEAVY_ROWS = [
   ['Ωb⁻']
 ]
 
-// the ones put together of no quarks
 const OTHER_ROWS = [[POSITRONIUM, GLUEBALL]]
 
 const NAMES = {
@@ -105,8 +102,7 @@ const NAMES = {
   [GLUEBALL]: 'глюбол'
 }
 
-// the names of the antiparticles, by the particle: one that is its own
-// antiparticle keeps its name, and so does W⁻
+// by the particle; the ones that are not here have the same name as it
 const ANTI_NAMES = {
   u: 'верхній антикварк',
   d: 'нижній антикварк',
@@ -158,8 +154,10 @@ const ANTI_NAMES = {
   'Ωb⁻': 'красива антиомега'
 }
 
-// the group of a particle: the kind of an elementary one, the heaviest
-// quark of a hadron, s, c or b, else it is light, the others are each its own
+// the key of the group of a particle:
+// - of an elementary one its kind;
+// - of a hadron its heaviest quark, s, c or b, or 'light';
+// - each of the others is alone
 function cellGroup (name) {
   if (isElementary(name)) return PARTICLES[name].kind
 
@@ -170,27 +168,23 @@ function cellGroup (name) {
   return ['s', 'c', 'b'].includes(heaviest) ? heaviest : 'light'
 }
 
-// the background of a cell by its group: as on the chart the quarks are
-// violet, the leptons green, the bosons orange; the hadrons of the light
-// quarks blue, with s teal, with c amber, with b red
-const LEPTON_BACK = 'rgba(90, 200, 130, 0.17)'
-const BOSON_BACK = 'rgba(230, 140, 90, 0.2)'
+const LEPTON_BACK = 'rgba(90, 200, 130, 0.17)' // green
+const BOSON_BACK = 'rgba(230, 140, 90, 0.2)' // orange
 
+// the background of a cell by its group, the elementary ones as on the chart
 const BACKS = {
-  quark: 'rgba(170, 110, 230, 0.2)',
+  quark: 'rgba(170, 110, 230, 0.2)', // violet
   lepton: LEPTON_BACK,
   boson: BOSON_BACK,
-  light: 'rgba(100, 140, 230, 0.2)',
-  s: 'rgba(80, 190, 190, 0.18)',
-  c: 'rgba(200, 170, 80, 0.18)',
-  b: 'rgba(220, 100, 110, 0.2)',
+  light: 'rgba(100, 140, 230, 0.2)', // blue
+  s: 'rgba(80, 190, 190, 0.18)', // teal
+  c: 'rgba(200, 170, 80, 0.18)', // amber
+  b: 'rgba(220, 100, 110, 0.2)', // red
   [POSITRONIUM]: LEPTON_BACK,
   [GLUEBALL]: BOSON_BACK
 }
 
-// a cell of the particle or of its antiparticle: its symbol, its name, its
-// group and background, its place, and the contents of a composite one, all
-// the ways it is made (see ../nature/hadrons.js)
+// a cell of the particle or of its antiparticle
 function cellOf (particle, isAnti, row, column) {
   const symbol = isAnti ? antiparticle(particle) : particle
   const group = cellGroup(particle)
@@ -202,12 +196,12 @@ function cellOf (particle, isAnti, row, column) {
     back: BACKS[group],
     row,
     column,
-    contents: contentsOf(symbol)
+    contents: contentsOf(symbol) // undefined for an elementary one
   }
 }
 
-// a set is the cells of the particles and of their antiparticles, in the
-// same order
+// a set is [cells of the particles, cells of their antiparticles], in the same
+// order
 const setOf = (rows) => [false, true].map(isAnti =>
   rows.flatMap((row, r) => row.map((particle, c) => cellOf(particle, isAnti, r, c)))
 )

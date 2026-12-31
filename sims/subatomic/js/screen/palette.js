@@ -3,79 +3,75 @@ import { font } from '../../../common/font.js'
 import { isInside } from '../../../common/geometry.js'
 import { withoutBar } from '../nature/names.js'
 import { MARGIN, SIDE, SIZE } from '../scene/field.js'
+import { scene } from '../scene/scene.js'
 import { BARYON_SET, ELEMENTARY_SET, HEAVY_SET, MESON_SET, OTHER_SET } from './catalog.js'
 import { fillLabel } from './label.js'
 
-// the palette as wide as the field: in its frame two rows of tabs, the
-// kind of particles over the particles or their antiparticles, that choose
-// the set, over the grid of 5 x 4 cells of it, wider than high to fill the
-// frame; and apart, below the frame, the clear button. It is right of the
-// field on a landscape screen, the button as high as to end where the field
-// does, and under it on a portrait one (see COPIES)
-const PADDING = 14
-const GAP = 8
+// the palette is as wide as the field, from top to bottom:
+// - the frame with two rows of tabs, that choose the set of the particles, and
+//   a grid of 5 x 4 cells of it;
+// - the clear button apart
+const FRAME_PADDING = 14
+const BUTTON_GAP = 8
 const CELL_WIDTH = 84
 const TAB_HEIGHT = 28
 const CLEAR_HEIGHT = 28
 const CLEAR_GAP = 10
 
-// a cell with the quarks of a hadron under its symbol, and a low one with
-// the symbol only: the highest symbol goes 21 px over the middle of its
-// cell, d̄ by its bar, and the lowest 20 px under it, νμ by its index, so
-// 2 or 3 px are left over and under them
-const CELL_HEIGHT = 76
-const LOW_CELL_HEIGHT = 47
+const CELL_HEIGHT = 76 // with the quarks of a hadron under its symbol
+const LOW_CELL_HEIGHT = 47 // with the symbol only
 
-// the tabs: the kinds in the top row, the particles or their
-// antiparticles in the one under it. The sets by the same numbers
+// the rows of tabs, and the sets by the same numbers
 const KINDS = ['елементарні', 'мезони', 'баріони', 'важкі баріони', 'інші']
 const SIDES = ['частинки', 'античастинки']
 const PALETTES = [ELEMENTARY_SET, MESON_SET, BARYON_SET, HEAVY_SET, OTHER_SET]
 
-// how wide they are to each other: the kinds as long as their names, in
-// letters, all of the same width, and a space around; the sides are halves
+// how wide the tabs are to each other: the kinds by the letters of their names,
+// with a space around
 const KIND_SHARES = KINDS.map(name => name.length + 3)
 const SIDE_SHARES = [1, 1]
 
-// a row of tabs as wide as the palette, each one sets the key of the
-// chosen set to its number
-function tabRow (names, shares, key, x, y) {
+// a pressed tab puts its value into the key of chosen
+function tabRow ({ key, names, shares, x, y }) {
   const sum = (list) => list.reduce((total, share) => total + share, 0)
-  const unit = (SIZE - 2 * PADDING - (names.length - 1) * GAP) / sum(shares)
+  const unit = (SIZE - 2 * FRAME_PADDING - (names.length - 1) * BUTTON_GAP) / sum(shares)
 
   return names.map((name, i) => ({
     tab: { key, value: i },
     name,
-    x: x + sum(shares.slice(0, i)) * unit + i * GAP,
+    x: x + sum(shares.slice(0, i)) * unit + i * BUTTON_GAP,
     y,
     width: shares[i] * unit,
     height: TAB_HEIGHT
   }))
 }
 
-// a copy of the palette by its top left corner, the height of its cells
-// and where its clear button ends, if not at its own height: its frame,
-// the clear button, the tabs, the cells of each set
-function copyAt (x, y, cellHeight, showsContent, clearBottom) {
-  const left = x + PADDING
-  const tabsTop = y + PADDING
-  const gridTop = tabsTop + 2 * TAB_HEIGHT + GAP + 12
-  const frame = { x, y, width: SIZE, height: gridTop + 4 * cellHeight + 3 * GAP + PADDING - y }
-  const clearTop = y + frame.height + CLEAR_GAP
+// a copy of the palette:
+// - x, y: its top left corner;
+// - showsContent: the quarks under the symbols of the hadrons;
+// - clearBottom: where the clear button ends, if not at its usual height
+function copyAt ({ x, y, cellHeight, showsContent, clearBottom }) {
+  const left = x + FRAME_PADDING
+  const tabsTop = y + FRAME_PADDING
+  const gridTop = tabsTop + 2 * TAB_HEIGHT + BUTTON_GAP + 12
+  const frameBottom = gridTop + 4 * cellHeight + 3 * BUTTON_GAP + FRAME_PADDING
+  const frame = { x, y, width: SIZE, height: frameBottom - y }
+  const clearTop = frameBottom + CLEAR_GAP
   const bottom = clearBottom ?? clearTop + CLEAR_HEIGHT
   const clear = {
     clear: true, name: 'Очистити поле', x, y: clearTop, width: SIZE, height: bottom - clearTop
   }
 
-  const tabs = [
-    ...tabRow(KINDS, KIND_SHARES, 'kind', left, tabsTop),
-    ...tabRow(SIDES, SIDE_SHARES, 'side', left, tabsTop + TAB_HEIGHT + GAP)
-  ]
+  const kindsRow = { key: 'kind', names: KINDS, shares: KIND_SHARES, x: left, y: tabsTop }
+  const sidesRow = {
+    key: 'side', names: SIDES, shares: SIDE_SHARES, x: left, y: tabsTop + TAB_HEIGHT + BUTTON_GAP
+  }
+  const tabs = [...tabRow(kindsRow), ...tabRow(sidesRow)]
 
   const sets = PALETTES.map(sides => sides.map(cells => cells.map(cell => ({
     ...cell,
-    x: left + cell.column * (CELL_WIDTH + GAP),
-    y: gridTop + cell.row * (cellHeight + GAP),
+    x: left + cell.column * (CELL_WIDTH + BUTTON_GAP),
+    y: gridTop + cell.row * (cellHeight + BUTTON_GAP),
     width: CELL_WIDTH,
     height: cellHeight
   }))))
@@ -83,41 +79,47 @@ function copyAt (x, y, cellHeight, showsContent, clearBottom) {
   return { frame, clear, tabs, sets, showsContent, bottom }
 }
 
-// the palette right of the field, and its copy under it with low cells,
-// no quarks on them: the canvas shows the one that suits the screen,
-// landscape or portrait, and the other is out of it (see
-// ../../../common/layout.js); the portrait canvas ends under its copy
+// one is right of the field, for a landscape screen, and ends where it does; the
+// other is under it, for a portrait one (see ../../../common/layout.js), and
+// lower, to fit the screen with the field
 const COPIES = [
-  copyAt(SIDE + MARGIN, MARGIN, CELL_HEIGHT, true, SIDE - MARGIN),
-  copyAt(MARGIN, SIDE + MARGIN, LOW_CELL_HEIGHT, false)
+  copyAt({
+    x: SIDE + MARGIN,
+    y: MARGIN,
+    cellHeight: CELL_HEIGHT,
+    showsContent: true,
+    clearBottom: SIDE - MARGIN
+  }),
+  copyAt({ x: MARGIN, y: SIDE + MARGIN, cellHeight: LOW_CELL_HEIGHT, showsContent: false })
 ]
 
 const PORTRAIT_HEIGHT = COPIES[1].bottom + MARGIN
 
-// the chosen kind and side
+const PALETTE_FRAMES = COPIES.map(({ frame }) => frame)
+
 const chosen = { kind: 0, side: 0 }
 
 const isChosen = ({ tab }) => tab !== undefined && chosen[tab.key] === tab.value
 
 const chosenSet = ({ sets }) => sets[chosen.kind][chosen.side]
 
-// a button, a tab or a cell of the chosen set, as it is in its copy
+// the clear button, a tab or a cell of the chosen set
 const buttonUnder = (x, y) => COPIES
   .flatMap(copy => [copy.clear, ...copy.tabs, ...chosenSet(copy)])
   .find(button => isInside(button, x, y))
 
-// a tab chooses its own; what else is pressed, the clear button or a cell,
-// is for the scene, undefined if nothing
+// the clear button or a cell, that is for the scene, undefined if nothing: the
+// tabs work here. In an overload only the clear button works
 function pressPalette (x, y) {
   const button = buttonUnder(x, y)
+  if (scene.isOverloaded && !button?.clear) return undefined
   if (button?.tab === undefined) return button
 
   chosen[button.tab.key] = button.tab.value
   return undefined
 }
 
-// the mouse over the canvas: over a cell its name shows at once; a touch
-// has no hover
+// where the mouse is over the canvas; a touch has no hover
 let hover
 
 function followHover (cvs) {
@@ -127,8 +129,6 @@ function followHover (cvs) {
   cvs.addEventListener('pointerleave', () => { hover = undefined })
 }
 
-// both copies: the tabs and the cells in one frame; they and the button
-// have no frames of their own
 function drawPalette (ctx) {
   for (const copy of COPIES) {
     const { frame, clear, tabs, showsContent } = copy
@@ -143,8 +143,7 @@ function drawPalette (ctx) {
   }
 }
 
-// a button or a tab is its name, the chosen tabs are brighter, and the
-// name of the button as bright
+// the clear button or a tab
 function drawButton (ctx, button) {
   ctx.fillStyle = isChosen(button) ? PANEL_BRIGHT : PANEL
   ctx.fillRect(button.x, button.y, button.width, button.height)
@@ -156,14 +155,12 @@ function drawButton (ctx, button) {
   ctx.fillText(button.name, button.x + button.width / 2, button.y + button.height / 2 + 1)
 }
 
-// a cell is its symbol, a long one is smaller to fit it, and for a hadron
-// its quarks under it, if its copy shows them; it has no frame of its own
 function drawCell (ctx, cell, showsContent) {
   const { symbol, back, contents, x, y, width, height } = cell
   const content = showsContent
     ? contents?.map(names => names.join(' ')).join(' / ')
     : undefined
-  const size = withoutBar(symbol).length <= 2 ? 34 : 26
+  const size = withoutBar(symbol).length <= 2 ? 34 : 26 // to fit a long one
   const middle = y + height / 2 + (content === undefined ? 1 : -7)
 
   ctx.fillStyle = back
@@ -184,7 +181,7 @@ const NAME_HEIGHT = 24
 const NAME_PADDING = 8
 
 function drawName (ctx) {
-  if (hover === undefined) return
+  if (hover === undefined || scene.isOverloaded) return
 
   const { x, y } = hover
   const name = COPIES.flatMap(chosenSet).find(cell => isInside(cell, x, y))?.name
@@ -207,4 +204,4 @@ function drawName (ctx) {
   ctx.fillText(name, left + width / 2, top + NAME_HEIGHT / 2 + 1)
 }
 
-export { PORTRAIT_HEIGHT, drawName, drawPalette, followHover, pressPalette }
+export { PALETTE_FRAMES, PORTRAIT_HEIGHT, drawName, drawPalette, followHover, pressPalette }

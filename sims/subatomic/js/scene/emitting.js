@@ -2,26 +2,26 @@ import { isFree } from '../nature/particles.js'
 import { weakChange } from '../nature/weak.js'
 import { randomAngle } from '../random.js'
 import { PARTICLE_RADIUS } from './field.js'
-import { contentOf, removeGroup } from './groups.js'
+import { contentOf, removeGroups } from './groups.js'
 import { become, makeComposite, makeElementary } from './making.js'
 import { REST } from './ropes.js'
 import { scene } from './scene.js'
 
 // what flies off and how fast, px/s
 
-// the photon and the neutrinos always fly straight on at their speed, the
-// photon 30% faster than a neutrino
+// always the same
 const NEUTRINO_SPEED = 101.25
 const PHOTON_SPEED = 1.3 * NEUTRINO_SPEED
 
-// the two of a decay fly apart: a quark and an antiquark on a rope fast
-// enough to break it into jets, two other particles slower, so as not to fly
-// off the scene, but an electron and a positron too fast to be bound into
-// positronium (see reactions.js)
+// the products of a decay fly apart: a quark and an antiquark on a rope so fast
+// that it breaks into jets
 const DECAY_SPEED = 700
+
+// the others slower, so as not to fly off the scene, but an electron and
+// a positron too fast to be bound into positronium (see reactions.js)
 const SPLIT_SPEED = 100
 
-// a photon or a neutrino flies off along the angle
+// only a photon or a neutrino
 function launch (particle, angle) {
   const speed = particle.name === 'γ' ? PHOTON_SPEED : NEUTRINO_SPEED
 
@@ -29,8 +29,8 @@ function launch (particle, angle) {
   particle.vy = speed * Math.sin(angle)
 }
 
-// a particle out of a decay flies off the point along the angle at the
-// speed and keeps the speed of what it comes from; a free one flies at its own
+// a new particle flies off the point along the angle; to its speed is added the
+// one of what it comes from, but a free one has always its own
 function emit (name, { x, y, vx, vy }, angle, speed) {
   const ux = Math.cos(angle)
   const uy = Math.sin(angle)
@@ -48,8 +48,8 @@ function emit (name, { x, y, vx, vy }, angle, speed) {
   return particle
 }
 
-// by the weak force a particle gives off a W off its edge along the angle
-// and becomes another; a neutrino flies off the other way
+// a W flies off the edge of the particle along the angle, and the particle
+// becomes another; a neutrino flies off the other way
 function giveOffW (particle, angle) {
   const { into, w, channels } = weakChange(particle.name)
   const edge = {
@@ -59,15 +59,15 @@ function giveOffW (particle, angle) {
   }
 
   const boson = emit(w, edge, angle, SPLIT_SPEED)
-  boson.virtual = channels
+  boson.channels = channels
 
   become(particle, into)
   if (isFree(into)) launch(particle, angle + Math.PI)
 }
 
-// elementary particles by their names and hadrons by their contents fly
-// apart evenly around from the middle at the speed, with its own speed;
-// a hadron alone stays in the middle. All the particles made
+// the products, as in productsOf, fly apart evenly around from the middle; to
+// their speed is added its own. A hadron alone stays there. Returns all the
+// particles made
 function release (products, { x, y, vx, vy }, speed = SPLIT_SPEED) {
   const angle = randomAngle()
   const apart = products.length > 1 ? 1 : 0
@@ -88,12 +88,12 @@ function release (products, { x, y, vx, vy }, speed = SPLIT_SPEED) {
   })
 }
 
-// the groups give way to what they become. A photon of an electron and
-// a positron that annihilate is soft: it has not the energy for a pair
+// the groups become the products. The photons of an electron and a positron
+// are soft: they have not the energy for a pair
 function giveWay (groups, products, center, speed) {
   const isSoft = groups.flatMap(contentOf).every(name => name === 'e⁻' || name === 'e⁺')
 
-  groups.forEach(removeGroup)
+  removeGroups(groups)
 
   const made = release(products, center, speed)
   made.filter(({ name }) => name === 'γ').forEach(photon => { photon.soft = isSoft })

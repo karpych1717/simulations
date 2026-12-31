@@ -1,0 +1,166 @@
+/* what all the pages share. What only one page has is next to it: in home.css
+   of the home page, in styles.css of a simulation */
+
+/* the colors of the site, the canvases take them from here too, see
+   sims/common/colors.js; the first four are r, g, b, as they go with
+   different opacities */
+:root {
+  --text: 149, 176, 224;
+  --line: 0, 139, 139;
+  --dark: 4, 4, 20;
+  --bright: 214, 226, 255;
+  --canvas: #161935;
+  --panel: #232d4b;
+  --panel-bright: #46557d;
+}
+
+html {
+  background-color: rgb(var(--dark));
+
+  /* a common monospace font of every system; the canvases take it
+     from here too, see sims/common/font.js */
+  font-family: Consolas, Menlo, 'DejaVu Sans Mono', monospace;
+
+  /* phone browsers must not enlarge the text on their own */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 5%;
+
+  margin-top: 2em;
+
+  /* with its margins, as high as the window at least, on a phone the one
+     with the address bar shown; 5% is of the width */
+  min-height: calc(100svh - 2em - 5vw);
+}
+
+a {
+  color: rgb(var(--text));
+}
+
+/* the header: the title of the site, then the name of the simulation */
+header {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+
+  border-bottom: 1px solid rgba(var(--line), 0.5);
+
+  margin: 1em;
+  padding: 0.3em 1em;
+}
+
+.site-title {
+  padding: 0.5em 0;
+
+  text-decoration: none;
+  font-size: 28px;
+  font-weight: 600;
+}
+
+.sim-name {
+  font-size: 22px;
+  color: rgba(var(--text), 0.6);
+}
+
+/* a simulation, each canvas is in its box */
+#canvas-div {
+  text-align: center;
+}
+
+.canvas-box {
+  display: inline-block;
+  position: relative;
+
+  margin: 15px;
+}
+
+canvas {
+  display: block;
+
+  touch-action: pinch-zoom;
+
+  user-select: none;
+
+  border: 2px solid rgba(var(--line), 0.6);
+  background-color: var(--canvas);
+}
+
+/* until a simulation starts, its canvases are covered inside their borders,
+   and a cat turns over each, see sims/common/cat.js; --cat-start is the part
+   of the turn it starts from, each page sets it at random */
+.loading::before,
+.loading::after {
+  content: '';
+
+  position: absolute;
+  inset: 2px;
+  z-index: 1;
+}
+
+.loading::before {
+  background-color: var(--canvas);
+}
+
+.loading::after {
+  width: 96px;
+  height: 96px;
+  margin: auto;
+
+  background: url('./cat.png');
+
+  animation: turn 2s calc(var(--cat-start) * -2s) linear infinite;
+}
+
+/* the cat and its cover go clear over the simulation that already runs */
+.fading::before,
+.fading::after {
+  opacity: 0;
+  transition: opacity 0.75s;
+
+  pointer-events: none;
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+/* what a simulation shows and what can be done in it, under the canvas */
+.about {
+  max-width: 40em;
+  margin: 0 auto;
+  padding: 0 1em;
+
+  font-size: 18px;
+  line-height: 1.6;
+  color: rgba(var(--bright), 0.8);
+}
+
+/* a phone shows a simulation page about half its size */
+@media (pointer: coarse) {
+  .about {
+    font-size: 28px;
+  }
+}
+
+footer {
+  /* at the bottom of a page that is shorter than the window: the footer
+     wants to be under the window, but does not leave the body */
+  position: sticky;
+  top: 100vh;
+
+  border-top: 1px solid rgba(var(--line), 0.5);
+
+  margin: 1em;
+  padding: 1em;
+
+  font-size: 14px;
+  line-height: 1.6;
+  color: rgba(var(--text), 0.7);
+
+  text-align: center;
+}

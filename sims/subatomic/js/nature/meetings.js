@@ -3,13 +3,14 @@ import { antiparticle, antiquarksOf, compositeName, quarksOf, someContent } from
 import { bar } from './names.js'
 import { isLepton, isNeutrino } from './particles.js'
 
-// what two that meet become, by their contents: a particle alone is only
-// its name in it. As the products of a decay, undefined if nothing
+// what two that meet become, undefined if nothing. They are given by their
+// contents, a particle alone is a content of one name; the products are as in
+// productsOf
 const meetingOf = (one, other) => leptonsMeet(one, other) ?? baryonsMeet(one, other) ??
   hadronsCollide(one, other) ?? mesonsMeet(one, other)
 
-// a charged lepton and its antilepton annihilate into two photons, or into
-// a Z this often, as at a collider
+// a charged lepton and its antilepton annihilate into two photons, or as at
+// a collider into a Z
 const Z_CHANCE = 0.25
 
 function leptonsMeet ([one, ...rest], [other, ...others]) {
@@ -19,8 +20,8 @@ function leptonsMeet ([one, ...rest], [other, ...others]) {
   return Math.random() < Z_CHANCE ? ['Z'] : ['γ', 'γ']
 }
 
-// a baryon and an antibaryon annihilate into three mesons, each quark with
-// one of the antiquarks, in one of these orders
+// a baryon and an antibaryon annihilate into three mesons: the quarks take the
+// antiquarks in one of these orders
 const PAIRINGS = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]
 
 const isBaryon = (content) => quarksOf(content).length === 3
@@ -36,21 +37,26 @@ function baryonsMeet (one, other) {
   return quarksOf([...one, ...other]).map((quark, i) => [quark, antiquarks[pairing[i]]])
 }
 
-// some hadrons that meet react too: a pion and a nucleon into the first
-// resonance found, by Fermi in 1952, and its partner, or a pion of the
-// other charge, or a strange pair, as strange particles were found to be
-// born in 1953; a kaon and a nucleon into a strange baryon and a pion; two
-// kaons into φ, as it decays back. A pair that has a few ways reacts by one
-// of them; their antiparticles the same way
+// the hadrons that react when they meet, and what they become; the antiparticles
+// do the same. A pair with a few ways goes by any of them
 const COLLISIONS = [
+  // the first resonance found, by Fermi in 1952, and its partner
   [['π⁺', 'p'], ['Δ⁺⁺']],
   [['π⁻', 'n'], ['Δ⁻']],
+
+  // the charge goes from one to the other
   [['π⁻', 'p'], ['n', 'π⁰']],
-  [['π⁻', 'p'], ['Λ', 'K⁰']],
   [['π⁺', 'n'], ['p', 'π⁰']],
+
+  // the strange particles are born in pairs, as was found in 1953
+  [['π⁻', 'p'], ['Λ', 'K⁰']],
+
+  // the strange quark goes from the kaon to the baryon
   [['K⁻', 'p'], ['Λ', 'π⁰']],
   [['K⁻', 'n'], ['Λ', 'π⁻']],
   [[bar('K⁰'), 'p'], ['Λ', 'π⁺']],
+
+  // as φ decays, but back
   [['K⁺', 'K⁻'], ['φ']],
   [['K⁰', bar('K⁰')], ['φ']]
 ].flatMap(collision => [collision, collision.map(names => names.map(antiparticle))])
@@ -79,4 +85,4 @@ function mesonsMeet (one, other) {
   return [[quark, otherAntiquark], [otherQuark, antiquark]]
 }
 
-export { meetingOf }
+export { leptonsMeet, meetingOf }

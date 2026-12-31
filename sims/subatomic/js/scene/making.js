@@ -5,15 +5,14 @@ import { scene } from './scene.js'
 
 let nextId = 0
 
-// the color charge is a number, 0, 1 or 2, of a color or an anticolor (see
-// scene.js)
+// see scene.js
 const randomColor = () => Math.floor(Math.random() * 3)
 
 const makeParticle = (name, { x, y }, color) => ({
   id: nextId++, name, color, x, y, vx: 0, vy: 0, held: false, pinned: false, born: scene.now, age: 0
 })
 
-// a particle that changes its kind: its time starts anew
+// its time starts anew
 function become (particle, name) {
   particle.name = name
   particle.age = 0
@@ -21,22 +20,21 @@ function become (particle, name) {
 
 const gluonOf = (color, anticolor, point) => ({ ...makeParticle('g', point, color), anticolor })
 
-// a gluon alone carries a color and an anticolor of another one
+// it carries a color and the anticolor of another one
 function makeGluon (point) {
   const color = randomColor()
 
   return gluonOf(color, (color + randomOf([1, 2])) % 3, point)
 }
 
-// an elementary particle by its name
 function makeElementary (name, point) {
   if (name === 'g') return makeGluon(point)
 
   return makeParticle(name, point, isQuark(name) ? randomColor() : undefined)
 }
 
-// a composite one by its content (see ../nature/hadrons.js), snug at the
-// point; it is put on the scene
+// by its content (see ../nature/hadrons.js), snug around the point; it is put on
+// the scene, the elementary one is not
 function makeComposite (content, point) {
   if (content.every(name => name === 'g')) return makeGlueball(point)
   if (!content.every(isQuark)) return makePositronium(point)
@@ -44,7 +42,7 @@ function makeComposite (content, point) {
   return content.length === 2 ? makeMeson(content, point) : makeBaryon(content, point)
 }
 
-// a quark and an antiquark of its anticolor
+// the antiquark has the anticolor of the quark
 function makeMeson (content, { x, y }) {
   const color = randomColor()
   const [quark, antiquark] = content.map((name, i) =>
@@ -65,8 +63,7 @@ function cornerOf ({ x, y }, i, radius) {
   return { x: x + radius * Math.cos(angle), y: y + radius * Math.sin(angle) }
 }
 
-// three quarks of the three colors around their junction, for an antibaryon
-// three antiquarks
+// the quarks, or the antiquarks, have the three colors
 function makeBaryon (content, point) {
   const color = randomColor()
   const junction = makeJunction(point)
@@ -80,10 +77,9 @@ function makeBaryon (content, point) {
   return quarks
 }
 
-// the two others of a glueball by its first gluon, at these points, and the
-// ring of ropes: the gluon has a color a and an anticolor b̄, the second one
-// the third color c and anticolor ā, the last one b and c̄; each rope carries
-// the color the next one has as its anticolor
+// a glueball by its first gluon: two others at the points and the ring of the
+// ropes. By their colors the three are ab̄, cā and bc̄, and each rope carries the
+// color that the gluon at its end has as its anticolor
 function closeRing (gluon, one, other) {
   const { color, anticolor } = gluon
   const third = 3 - color - anticolor
@@ -115,7 +111,7 @@ function makePositronium ({ x, y }) {
   return [electron, positron]
 }
 
-// an electron and a positron are bound by a rope that is not seen
+// see the ropes in scene.js
 function bind (electron, positron) {
   scene.ropes.push({ ...link(electron, positron), bond: true })
 }

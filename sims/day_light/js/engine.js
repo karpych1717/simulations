@@ -47,9 +47,8 @@ const dayCTX = planetCanvas()
 const nightCTX = planetCanvas()
 const shadedCTX = planetCanvas()
 
-// the i-th slider of an angular speed, rad/s: the value and the label need
-// the space at the ends, above and under the standing sliders, right and
-// left of the lying ones
+// the i-th slider of an angular speed, rad/s; there is a space for the value and
+// the label at its ends
 const speedSlider = (i, options) => new Slider({
   vertical: {
     x: BOX_WIDTH + SLIDERS_MARGIN + i * SLIDER_STEP,

@@ -2,10 +2,11 @@ import { PANEL, lineColor } from './colors.js'
 import { isInside } from './geometry.js'
 import { GAP } from './layout.js'
 
-// a part of the controls: of the column right of the box, this wide, from
-// the given point of the box down, and of its copy for a portrait screen,
-// the same part of the row under the box, from the given point to the right
-// (see layout.js). It has a picture drawn around its middle
+// a part of the column of the controls right of the box, and of its copy, the
+// row under the box (see layout.js):
+// - width: of the column;
+// - from, length: where the part is along the box, down or to the right;
+// - drawPicture(ctx, cx, cy): draws what is in the middle of it
 class Panel {
   constructor ({ box, width, from, length, drawPicture }) {
     this.places = [

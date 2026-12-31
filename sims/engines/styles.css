@@ -1,0 +1,6 @@
+/* the engine is on a field darker than the other canvases, and the controls
+   are on a panel around it, the sliders have no frames there */
+:root {
+  --canvas: #0d101d;
+  --panel: #1a2039;
+}

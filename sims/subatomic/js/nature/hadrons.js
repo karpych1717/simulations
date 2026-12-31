@@ -7,7 +7,7 @@ const FLAVORS = ['u', 'd', 's', 'c', 'b', 't']
 
 const weightOf = (quark) => FLAVORS.indexOf(withoutBar(quark))
 
-// a meson is a quark and an antiquark: the key is the quark, then the antiquark
+// a meson by its quark, then its antiquark
 const MESONS = {
   uu: 'π⁰',
   ud: 'π⁺',
@@ -36,10 +36,9 @@ const MESONS = {
   bb: 'Υ'
 }
 
-// a baryon is three quarks, the key is them from the lightest: every one
-// with two light quarks (u, d, s) at least, the rope never gives more
-// heavy ones, and the doubly charmed ones a W or a neutrino may make;
-// Ξcc⁺⁺ was found in 2017
+// a baryon by its three quarks from the lightest. There are all with one heavy
+// quark at most, as the rope gives only light ones (u, d, s), and the doubly
+// charmed ones, that a W or a neutrino may make; Ξcc⁺⁺ was found in 2017
 const BARYONS = {
   uuu: 'Δ⁺⁺',
   uud: 'p',
@@ -68,18 +67,16 @@ const BARYONS = {
   ssb: 'Ωb⁻'
 }
 
-// the ones put together of no quarks: positronium, an electron and
-// a positron, and a glueball, a ring of three gluons
-const POSITRONIUM = 'Ps'
-const GLUEBALL = 'gg'
+const POSITRONIUM = 'Ps' // an electron and a positron
+const GLUEBALL = 'gg' // a ring of three gluons
 
 // an antibaryon is named as its baryon with a bar and the other charge
 const antibaryon = (name) =>
   bar(name).replace(/[⁺⁻]/g, (sign) => sign === '⁺' ? '⁻' : '⁺')
 
-// the content of a composite particle is the names of its particles; by
-// its name all the ways it is made: π⁰ is uū or dd̄, as in nature it is
-// a mix of both, the others have one. A meson is the quark first
+// the content of a composite particle is the names of its particles, in a meson
+// the quark is first. The contents are all the ways it is made: π⁰ is uū or dd̄,
+// as in nature it is a mix of both, the others have one
 const CONTENTS = {
   [POSITRONIUM]: [['e⁻', 'e⁺']],
   [GLUEBALL]: [['g', 'g', 'g']]
@@ -95,13 +92,11 @@ for (const [quarks, name] of Object.entries(BARYONS)) {
 
 const contentsOf = (name) => CONTENTS[name]
 
-// one of them, each as often
 const someContent = (name) => randomOf(CONTENTS[name])
 
 const quarksOf = (content) => content.filter(name => isQuark(name) && !isAnti(name))
 const antiquarksOf = (content) => content.filter(name => isQuark(name) && isAnti(name))
 
-// of a hadron
 const heaviestQuark = (content) =>
   content.reduce((one, other) => weightOf(other) > weightOf(one) ? other : one)
 
@@ -129,15 +124,14 @@ function compositeName (content) {
   return undefined
 }
 
-// the antiparticle of any one, elementary or composite, by its name: some
-// are their own
+// some are their own
 const antiparticle = (name) => isElementary(name)
   ? PARTICLES[name].anti ?? name
   : compositeName(CONTENTS[name][0].map(antiparticle))
 
-// what one may become is a list of its ways, [weight, ...names], as often as
-// in nature (see pickWeighted). A table of ways goes for the antiparticles
-// too: they become the antiparticles of what the particles become
+// a table of what the particles may become: by the name a list of the ways,
+// [weight, ...names], as often as in nature (see pickWeighted). To it are added
+// the antiparticles, they become the antiparticles of all that
 const withAntiparticles = (table) => ({
   ...Object.fromEntries(Object.entries(table).map(([name, ways]) => [
     antiparticle(name),
@@ -146,21 +140,19 @@ const withAntiparticles = (table) => ({
   ...table
 })
 
-// a light quark, born where a rope breaks or pulled out of the palette:
 // s is half as often as u or d
 function lightQuark () {
   const random = Math.random()
   return random < 0.4 ? 'u' : random < 0.8 ? 'd' : 's'
 }
 
-// what the rope pulls out of the palette for a quark, half of the times
-// each: an antiquark, a meson, or two quarks, a baryon; for an antiquark the
-// antiparticles of these. The antiquark of the quark itself, as in J/ψ, is
-// one of four mesons
+// what the rope pulls out of the palette for a quark: an antiquark, so it is
+// a meson, or as often two quarks, so it is a baryon; for an antiquark the
+// antiparticles of these
 function partnersFor (name) {
   const flavor = withoutBar(name)
   const partners = Math.random() < 0.5
-    ? [bar(Math.random() < 0.25 ? flavor : lightQuark())]
+    ? [bar(Math.random() < 0.25 ? flavor : lightQuark())] // its own one, as in J/ψ, or any
     : [lightQuark(), lightQuark()]
 
   return isAnti(name) ? partners.map(antiparticle) : partners

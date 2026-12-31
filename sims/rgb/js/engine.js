@@ -6,12 +6,10 @@ import { SLIDER_WIDTH, Slider, grabSlider } from '../../common/slider.js'
 import { Circle, FPS } from './core.js'
 
 // the sliders are a panel right of the scene, and its copy for a portrait
-// screen is under it: the sliders lie there, the min on the left
-// (see layout.js): the speed slider, then, 5 px from it, three sliders side
-// by side. The circle with its black line ends in the pixel 493: the
-// sliders keep 15 px from it, as from the edge of the canvas
+// screen is under it (see layout.js): the speed slider, then three sliders side
+// by side
 const SCENE_SIZE = 500
-const PANEL_FROM = 509
+const PANEL_FROM = 509 // 15 px from the circle, as from the edge of the canvas
 const SECTORS_FROM = PANEL_FROM + SLIDER_WIDTH + 5
 const SIZE_WITH_PANEL = SECTORS_FROM + 3 * SLIDER_WIDTH + 15
 
@@ -28,8 +26,8 @@ const outer = new Circle({ x: 250, y: 250, radius: 240, sectors: 3 })
 const middle = new Circle({ x: 250, y: 250, radius: 110, angle: Math.PI / 3, sectors: 3 })
 const inner = new Circle({ x: 250, y: 250, radius: 35, sectors: 1 })
 
-// along the panel the sliders of the three sectors with 6 px between them
-// are as long as the speed slider
+// along the panel the sliders of the three sectors are together as long as the
+// speed slider
 const SLIDERS_FROM = 16
 const SECTOR_LENGTH = 152
 const SECTOR_STEP = SECTOR_LENGTH + 6

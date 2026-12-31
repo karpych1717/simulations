@@ -1,9 +1,9 @@
 import { GLUEBALL, POSITRONIUM } from '../nature/hadrons.js'
 import { BARYON_SET, ELEMENTARY_SET, HEAVY_SET, MESON_SET, OTHER_SET } from './catalog.js'
 
-// what the bestiary tells: of each set of the particles what they are, then
-// of its groups, by their keys (see catalog.js). The elementary particles go
-// column by column as on the chart
+// what the bestiary tells about each set of the particles and about its groups;
+// for the keys of the groups see catalog.js
+// - byColumns: the particles are listed not row by row
 const SETS = [
   {
     name: 'Елементарні частинки',

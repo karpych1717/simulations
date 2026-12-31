@@ -3,31 +3,37 @@ import { isFree, isLepton, isNeutrino, isQuark } from '../nature/particles.js'
 import { areHiggsPair, changedBy, hitOf, isWeakBoson } from '../nature/weak.js'
 import { randomBetween } from '../random.js'
 import { DECAY_SPEED, SPLIT_SPEED, emit, launch } from './emitting.js'
-import { PARTICLE_RADIUS, areNear, distanceBetween } from './field.js'
+import { NEAR, PARTICLE_RADIUS, areNear, distanceBetween } from './field.js'
 import { groupOf, nameOf } from './groups.js'
 import { become } from './making.js'
-import { engagedParticles, isNewborn, remove, scene } from './scene.js'
+import { isFull, paceOf, reachOf } from './overload.js'
+import { engagedParticles, isNewborn, isVirtual, remove, scene } from './scene.js'
 
 // by the weak force one is taken in by another: it moves into the one that
 // takes it in, both in a circle that shrinks with them onto it, and only
 // then that one changes its kind
 
-// a capture is kept by the one taken in: by, the one that takes it in; dx
-// and dy, where it was from it; becomes, the name of what the one that
-// takes in becomes; angle, the way the one taken in goes; emits, the name
-// of what it gives off along it, if so; time, how long it goes, ms
+// a capture is kept by the one taken in:
+// - by: the one that takes it in;
+// - dx, dy: where it was from that one;
+// - becomes: the name of what that one becomes;
+// - angle: the way the one taken in was going;
+// - emits: the name of what flies on this way in the end, if anything does;
+// - time: how long it goes, ms
 const startCapture = (taken, by, { becomes, angle, emits }) => {
   taken.capture = { by, dx: taken.x - by.x, dy: taken.y - by.y, becomes, angle, emits, time: 0 }
 }
 
-// the real W and Z that can react
+// a virtual W does not react
 const activeBosons = (engaged) => scene.particles.filter(particle =>
-  isWeakBoson(particle.name) && !particle.virtual && !engaged.has(particle)
+  isWeakBoson(particle.name) && !isVirtual(particle) && !engaged.has(particle)
 )
 
 // a Z next to a Z, or a W⁺ next to a W⁻, is taken in by it, and the other
 // becomes the Higgs
 function makeHiggses () {
+  if (isFull()) return
+
   const loose = activeBosons(engagedParticles())
   const used = new Set()
 
@@ -42,9 +48,8 @@ function makeHiggses () {
   }
 }
 
-// a Z next to a quark or a lepton pushes it away at once and is gone; one
-// that is free, a neutrino, keeps its speed and turns sharply, by 60° at
-// least
+// a Z next to a quark or a lepton pushes it away at once and is gone;
+// a neutrino keeps its speed and turns, by 60° at least
 function pushByZ () {
   const engaged = engagedParticles()
 
@@ -69,14 +74,17 @@ function pushByZ () {
   }
 }
 
-// a W next to a quark or a lepton that can take it in is taken in. One
-// particle takes in one at a time, a bound one none
+// a W next to a quark or a lepton that can take it in is taken in. A charged
+// lepton becomes a neutrino by this: in an overload it does from farther, and
+// when the scene is full only it does
 function takeInW () {
   const engaged = engagedParticles()
 
   for (const w of activeBosons(engaged).filter(({ name }) => name !== 'Z')) {
     for (const particle of scene.particles) {
-      if (engaged.has(particle) || !areNear(w, particle)) continue
+      const givesFree = isLepton(particle.name) && !isFree(particle.name)
+      if (engaged.has(particle) || (isFull() && !givesFree)) continue
+      if (distanceBetween(w, particle) >= reachOf(NEAR, givesFree)) continue
 
       const becomes = takenBy(particle, w.name)
       if (becomes === undefined) continue
@@ -89,9 +97,8 @@ function takeInW () {
   }
 }
 
-// what the particle becomes by the W, undefined if it does not take it;
-// a quark does not, this time, if its hadron would have no name with it,
-// but had one before
+// what the particle becomes by the W, undefined if it does not take it: a quark
+// does not when its hadron would lose its name by this
 function takenBy (particle, w) {
   const name = changedBy(w, particle.name)
   if (name === undefined) return undefined
@@ -103,12 +110,10 @@ function takenBy (particle, w) {
   return losesName ? undefined : name
 }
 
-// a neutrino that hits a quark, nearer than this between their middles,
-// px, stops and is taken in by it as a W, if the quark can take the W the
-// neutrino gives off, W⁺, or W⁻ of an antineutrino: the quark changes its
-// kind, and the charged lepton the neutrino becomes flies on its way, νₑ
-// and d into e⁻ and u, ν̄ₑ and u into e⁺ and d
-const HIT = PARTICLE_RADIUS
+// a neutrino that hits a quark is taken in as a W, if the quark can take the W
+// it gives off: the quark changes its kind, and the charged lepton the neutrino
+// becomes flies on, as νₑ and d into e⁻ and u
+const HIT = PARTICLE_RADIUS // between their middles
 
 function catchNeutrinos () {
   const engaged = engagedParticles()
@@ -134,23 +139,34 @@ function catchNeutrinos () {
   }
 }
 
-// one is taken in in this time, ms
-const CAPTURE_TIME = 1000
+const CAPTURE_TIME = 1000 // ms
 
-// the captures go on. The one let go by the other is free again,
 // a neutrino flies on as it did
+function letGo (taken) {
+  if (isFree(taken.name)) launch(taken, taken.capture.angle)
+  delete taken.capture
+}
+
+// when an overload begins, the neutrinos fly on out of their captures
+function freeNeutrinos () {
+  scene.particles
+    .filter(({ name, capture }) =>
+      capture !== undefined && (isNeutrino(name) || isNeutrino(capture.by.name)))
+    .forEach(letGo)
+}
+
+// the captures go on
 function pullIn (dt) {
   for (const taken of scene.particles.filter(({ capture }) => capture !== undefined)) {
     const { capture } = taken
-    const { by, dx, dy, angle } = capture
+    const { by, dx, dy, becomes } = capture
 
     if (!scene.particles.includes(by)) {
-      if (isFree(taken.name)) launch(taken, angle)
-      delete taken.capture
+      letGo(taken)
       continue
     }
 
-    capture.time += dt
+    capture.time += paceOf(isFree(becomes)) * dt
     const left = Math.max(1 - capture.time / CAPTURE_TIME, 0)
     taken.x = by.x + dx * left
     taken.y = by.y + dy * left
@@ -159,9 +175,7 @@ function pullIn (dt) {
   }
 }
 
-// a lepton that becomes a neutrino flies off from where the W came,
-// a neutrino always flies on. A neutrino taken in gives off its lepton
-// along its way
+// a charged lepton that becomes a neutrino flies away from where the W came
 function finishCapture (taken) {
   const { by, becomes, angle, emits } = taken.capture
 
@@ -172,7 +186,7 @@ function finishCapture (taken) {
   remove(scene.particles, taken)
 }
 
-// it starts past the last of the hadron of the quark on its way
+// it starts outside the hadron of the quark
 function emitAhead (name, quark, angle) {
   const ux = Math.cos(angle)
   const uy = Math.sin(angle)
@@ -183,4 +197,4 @@ function emitAhead (name, quark, angle) {
   emit(name, { ...quark, x: quark.x + ux * ahead, y: quark.y + uy * ahead }, angle, SPLIT_SPEED)
 }
 
-export { catchNeutrinos, makeHiggses, pullIn, pushByZ, takeInW }
+export { catchNeutrinos, freeNeutrinos, makeHiggses, pullIn, pushByZ, takeInW }

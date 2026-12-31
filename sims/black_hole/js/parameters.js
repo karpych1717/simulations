@@ -1,7 +1,7 @@
 import { GAP, PADDING } from '../../common/layout.js'
 import { SLIDER_WIDTH } from '../../common/slider.js'
 
-// scene size (black hole area)
+// of the scene
 const WIDTH = 500
 const HEIGHT = 500
 
@@ -10,11 +10,10 @@ const HEIGHT = 500
 const SLIDER_STEP = SLIDER_WIDTH + 5
 const PANEL_WIDTH = 2 * SLIDER_STEP + SLIDER_WIDTH
 
-// scene center on the canvases, where the black hole sits
+// where the black hole is on the canvases
 const CX = PADDING + WIDTH / 2
 const CY = PADDING + HEIGHT / 2
 
-// the canvases: the scene with the panel right of it or under it
 const LANDSCAPE = [PADDING + WIDTH + GAP + PANEL_WIDTH + PADDING, PADDING + HEIGHT + PADDING]
 const PORTRAIT = [PADDING + WIDTH + PADDING, PADDING + HEIGHT + GAP + PANEL_WIDTH + PADDING]
 

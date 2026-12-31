@@ -9,15 +9,15 @@ import { MAX_HARMONICS } from './curves.js'
 // as high; its copy for a portrait screen is under the axes and as wide
 // (see layout.js). Across the block there are the buttons, then the sliders
 const BLOCK_GAP = 20
-const PADDING = 12
+const BLOCK_PADDING = 12
 
 const BUTTON_SIZE = 56
 const BUTTON_STEP = BUTTON_SIZE + 8
 
-const SLIDERS_FROM = PADDING + BUTTON_SIZE + 20
+const SLIDERS_FROM = BLOCK_PADDING + BUTTON_SIZE + 20
 const SLIDER_STEP = SLIDER_WIDTH + 16
 
-const DEPTH = SLIDERS_FROM + 2 * SLIDER_STEP + SLIDER_WIDTH + PADDING
+const DEPTH = SLIDERS_FROM + 2 * SLIDER_STEP + SLIDER_WIDTH + BLOCK_PADDING
 
 const right = {
   x: axes.x + axes.width + BLOCK_GAP,
@@ -43,8 +43,8 @@ class Button {
     const size = { width: BUTTON_SIZE, height: BUTTON_SIZE }
 
     this.places = [
-      { x: right.x + PADDING, y: right.y + PADDING + i * BUTTON_STEP, ...size },
-      { x: bottom.x + PADDING + i * BUTTON_STEP, y: bottom.y + PADDING, ...size }
+      { x: right.x + BLOCK_PADDING, y: right.y + BLOCK_PADDING + i * BUTTON_STEP, ...size },
+      { x: bottom.x + BLOCK_PADDING + i * BUTTON_STEP, y: bottom.y + BLOCK_PADDING, ...size }
     ]
 
     this.text = text
@@ -96,13 +96,13 @@ class Button {
 const settingSlider = (i, options) => new Slider({
   vertical: {
     x: right.x + SLIDERS_FROM + i * SLIDER_STEP,
-    y: right.y + PADDING + 23,
-    length: right.height - 2 * PADDING - 23 - 30
+    y: right.y + BLOCK_PADDING + 23,
+    length: right.height - 2 * BLOCK_PADDING - 23 - 30
   },
   horizontal: {
-    x: bottom.x + PADDING + 30,
+    x: bottom.x + BLOCK_PADDING + 30,
     y: bottom.y + SLIDERS_FROM + i * SLIDER_STEP,
-    length: bottom.width - 2 * PADDING - 30 - 48
+    length: bottom.width - 2 * BLOCK_PADDING - 30 - 48
   },
   color: lineColor(),
   showValue: true,
@@ -117,10 +117,8 @@ const harmonicsSlider = settingSlider(2, { label: 'N', min: 0, max: MAX_HARMONIC
 
 const sliders = [chanceSlider, sizeSlider, harmonicsSlider]
 
-// for makeDraggable
 const grabSetting = grabSlider(sliders)
 
-// what the sliders say, for the curves (see curves.js)
 const settings = () => ({
   chance: chanceSlider.value / 100,
   size: sizeSlider.value,

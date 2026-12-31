@@ -7,20 +7,19 @@ import {
   GLUON_RADIUS, MARGIN, PARTICLE_RADIUS, SIZE, distanceBetween, radiusOf
 } from '../scene/field.js'
 import { circleOf, groups, nameOf } from '../scene/groups.js'
-import { scene } from '../scene/scene.js'
+import { isVirtual, scene } from '../scene/scene.js'
+import { drawAlarm } from './alarm.js'
 import { fillLabel } from './label.js'
 import { drawName, drawPalette } from './palette.js'
 
-// the color charge, by its number: a quark has one of the colors, an
-// antiquark one of the anticolors, a gluon a color and an anticolor
+// by the number of the color charge
 const COLORS = ['#e06464', '#64c864', '#6490e6'] // red, green, blue
 const ANTICOLORS = ['#64d2d2', '#d264d2', '#e6d264'] // cyan, magenta, yellow
 
 const TOP = -Math.PI / 2
 
-// the field is of the color of the canvas in its frame; the held particles
-// are over all, but the name of a cell
-function render (ctx) {
+// the held particles are over all, but the red of an overload; dt is in ms
+function render (ctx, dt) {
   const held = scene.particles.filter(particle => particle.held)
 
   ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height)
@@ -42,11 +41,12 @@ function render (ctx) {
   drawPalette(ctx)
   held.forEach(particle => drawParticle(ctx, particle))
   if (held.length === 0) drawName(ctx)
+
+  drawAlarm(ctx, dt)
 }
 
-// the ropes, the circles of the hadrons and the particles but the held
-// ones, in their order, so the top one is drawn last; the one being taken in
-// goes under the one that takes it
+// all but the held particles; the one being taken in goes under the one that
+// takes it
 function drawScene (ctx) {
   const { particles, ropes, reactions } = scene
   const captured = particles.filter(({ capture }) => capture !== undefined)
@@ -65,8 +65,8 @@ function drawScene (ctx) {
   reactions.forEach(reaction => drawReaction(ctx, reaction))
 }
 
-// a rope to the palette goes on from a quark to what is under it, and to
-// an antiquark or a gluon from its quark there
+// the rope to the palette, by the colors of what will be on its other end (see
+// ../scene/pulling.js)
 function paletteRope (particle) {
   const { name, color, anticolor, anchor } = particle
   if (name === 'g') return { from: anchor, to: particle, color: anticolor }
@@ -76,16 +76,13 @@ function paletteRope (particle) {
     : { from: particle, to: anchor, color }
 }
 
-// a gluon is a small dot with no letter, the same as a link of a rope, three
-// times smaller than it is on the scene, px
+// a gluon is a small dot with no letter, the same as a link of a rope
 const DOT_RADIUS = GLUON_RADIUS / 3
 
 const seenRadiusOf = (end) => end.name === 'g' ? DOT_RADIUS : radiusOf(end)
 
-// a rope is a chain of gluons of the color it carries and its anticolor,
-// this far from each other, px, from the edge of a particle to the edge of
-// the other, or to the point where it meets others
-const LINK_STEP = 10
+// a rope is a chain of gluons of the color it carries and its anticolor
+const LINK_STEP = 10 // px
 
 function drawRope (ctx, { from, to, color }) {
   const length = distanceBetween(from, to)
@@ -100,9 +97,9 @@ function drawRope (ctx, { from, to, color }) {
   }
 }
 
-// a gluon is half its color and half its anticolor: the anticolor half
-// looks back along the rope to the quark it goes from, the color half on
-// to the antiquark or the junction, so each half meets its anticolor
+// half its color and half its anticolor: the anticolor half looks back along the
+// rope to the quark, the color half on to the antiquark or the junction, so each
+// half meets its anticolor
 function drawGluon (ctx, { x, y, color, anticolor }, angle) {
   ctx.fillStyle = COLORS[color]
   ctx.beginPath()
@@ -115,8 +112,8 @@ function drawGluon (ctx, { x, y, color, anticolor }, angle) {
   ctx.fill()
 }
 
-// the gluon of the palette looks from its quark to its antiquark, and
-// before it has them, from the palette
+// a gluon looks along its rope, and while it is carried out of the palette, away
+// from its cell
 function gluonAngle (gluon) {
   const back = scene.ropes.find(rope => rope.to === gluon)?.from ?? gluon.anchor ?? gluon
   const on = scene.ropes.find(rope => rope.from === gluon)?.to ?? gluon
@@ -124,8 +121,7 @@ function gluonAngle (gluon) {
   return Math.atan2(on.y - back.y, on.x - back.x)
 }
 
-// an arc of a circle of the color, as thick as the circle of a hadron
-function strokeArc (ctx, { x, y, r }, from, to, color, width = 1.5) {
+function strokeArc (ctx, { x, y, r }, [from, to], color, width = 1.5) {
   ctx.strokeStyle = color
   ctx.lineWidth = width
   ctx.beginPath()
@@ -133,9 +129,8 @@ function strokeArc (ctx, { x, y, r }, from, to, color, width = 1.5) {
   ctx.stroke()
 }
 
-// the circle of a snug hadron with its name above. The circle of one that
-// decays is its timer: it grows dim clockwise from the top, as the rim of
-// a particle
+// the circle of a snug hadron with its name above. If it decays, the circle is
+// its timer: it grows dim clockwise from the top
 function drawHadron (ctx, group) {
   const circle = circleOf(group)
   if (circle === undefined) return
@@ -145,8 +140,8 @@ function drawHadron (ctx, group) {
   const lived = lifetime === undefined ? 0 : ageOf(group) / lifetime
   const dimTo = TOP + 2 * Math.PI * lived
 
-  strokeArc(ctx, circle, dimTo, TOP + 2 * Math.PI, textColor(0.6))
-  strokeArc(ctx, circle, TOP, dimTo, textColor(0.2))
+  strokeArc(ctx, circle, [dimTo, TOP + 2 * Math.PI], textColor(0.6))
+  strokeArc(ctx, circle, [TOP, dimTo], textColor(0.2))
 
   if (name === undefined) return
 
@@ -154,11 +149,10 @@ function drawHadron (ctx, group) {
   fillLabel(ctx, name, circle.x, circle.y - circle.r - 12, 16)
 }
 
-// the ring of a capture or a reaction goes this far past the middles of
-// the particles in it: just past their edges, px
+// from the middles of the particles in a ring to it: it is just past their edges
 const RING_GAP = PARTICLE_RADIUS + 4
 
-const drawRing = (ctx, circle) => strokeArc(ctx, circle, 0, 2 * Math.PI, BRIGHT)
+const drawRing = (ctx, circle) => strokeArc(ctx, circle, [0, 2 * Math.PI], BRIGHT)
 
 // around the one taken in and the one that takes it
 function drawCapture (ctx, taken) {
@@ -171,8 +165,7 @@ function drawCapture (ctx, taken) {
   })
 }
 
-// the ring of a reaction shrinks from around what reacts onto its middle,
-// a photon always in it as both shrink at the same rate
+// the ring shrinks onto the middle of the reaction
 function drawReaction (ctx, { circle, center, time, duration }) {
   const left = 1 - Math.min(time / duration, 1)
 
@@ -183,21 +176,18 @@ function drawReaction (ctx, { circle, center, time, duration }) {
   })
 }
 
-// the time a particle has lived of its life: a dim rim over its edge, this
-// thick, px, longer and longer clockwise from the top, all round when it
-// decays
-const RIM = 3
+// how much of its life a particle has lived: a dim rim that grows clockwise from
+// the top, and is all round when it decays
+const RIM = 3 // px
 
 function drawTimer (ctx, { name, x, y, age }) {
   const lifetime = lifetimeOf(name)
   if (lifetime === undefined) return
 
   const rim = { x, y, r: PARTICLE_RADIUS - RIM / 2 }
-  strokeArc(ctx, rim, TOP, TOP + 2 * Math.PI * age / lifetime, darkColor(0.4), RIM)
+  strokeArc(ctx, rim, [TOP, TOP + 2 * Math.PI * age / lifetime], darkColor(0.4), RIM)
 }
 
-// a gluon is a link of a rope; a quark is of its color, the others of the
-// color of the site, a virtual W is pale. One that decays has its timer
 function drawParticle (ctx, particle) {
   const { name, color, x, y } = particle
 
@@ -206,7 +196,7 @@ function drawParticle (ctx, particle) {
     return
   }
 
-  ctx.globalAlpha = particle.virtual ? 0.5 : 1
+  ctx.globalAlpha = isVirtual(particle) ? 0.5 : 1
 
   ctx.fillStyle = isQuark(name) ? (isAnti(name) ? ANTICOLORS : COLORS)[color] : textColor()
   ctx.beginPath()

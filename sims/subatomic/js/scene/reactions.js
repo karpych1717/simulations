@@ -1,24 +1,30 @@
-import { meetingOf } from '../nature/meetings.js'
+import { leptonsMeet, meetingOf } from '../nature/meetings.js'
+import { isFree } from '../nature/particles.js'
 import { SPLIT_SPEED, giveWay } from './emitting.js'
-import { NEAR, PARTICLE_RADIUS, areNear, centerOf, distanceBetween } from './field.js'
+import { NEAR, PARTICLE_RADIUS, centerOf, distanceBetween } from './field.js'
 import { contentOf, groups, isCharged, isSnug } from './groups.js'
 import { bind } from './making.js'
+import { isFull, paceOf, reachOf } from './overload.js'
 import { engagedParticles, isNewborn, remove, scene } from './scene.js'
 
-// two that meet react: they are drawn into their middle in a circle that
-// shrinks with them in this time, ms, and gives way to what they become
-const REACTION_TIME = 1000
+// two that meet react: they are drawn into their middle, in a circle that
+// shrinks with them, and become others there
+const REACTION_TIME = 1000 // ms
 
-// a photon reacts alone, in half this time, ms (see convertPhotons)
+// a photon reacts alone (see convertPhotons)
 const PHOTON_TIME = REACTION_TIME / 2
 
-// a reaction: its members, the particles that react, and where each was
-// from their middle, offsets; the center, their middle and its speed; the
-// circle around, by where it was from the center, so that it goes along with
-// it, and its radius, up to the farthest of the middles of the particles;
-// the products; isFlying, for a photon, that flies on; how long it goes,
-// time out of duration, ms. The circle of a photon goes around the one it is
-// near to as well
+// a reaction:
+// - members: the particles in it;
+// - center: their middle and its speed;
+// - offsets: where each of them was from the center;
+// - circle: where its middle was from the center, and its radius, up to the
+//   middle of the farthest particle;
+// - products: as in productsOf;
+// - isFlying: of a photon, that is not stopped by it;
+// - time: how long it goes, out of duration, ms
+//
+// the circle of a photon is around the particle it is near to as well
 function startReaction (members, products, near) {
   const center = centerOf(members)
   const isFlying = near !== undefined
@@ -44,7 +50,7 @@ function startReaction (members, products, near) {
   scene.reactions.push(reaction)
 }
 
-// the reactions these are in stop, the others of them are let go
+// the reactions these particles are in
 function cancelReactions (particles) {
   for (const reaction of new Set(particles.map(particle => particle.reaction))) {
     if (reaction === undefined) continue
@@ -54,13 +60,26 @@ function cancelReactions (particles) {
   }
 }
 
-// a group that may react: snug, none of it engaged or just born
 const isReady = (group, engaged) => isSnug(group) &&
   group.particles.every(particle => !engaged.has(particle) && !isNewborn(particle))
 
-const areNext = (a, b) => a.particles.some(one => b.particles.some(other => areNear(one, other)))
+const areWithin = (a, b, reach) => a.particles.some(one =>
+  b.particles.some(other => distanceBetween(one, other) < reach)
+)
 
-// the groups that meet and can react start to
+// what two groups become if they react now, undefined if they do not. In an
+// overload the leptons annihilate into photons from farther, and when the scene
+// is full nothing else reacts
+function productsNow (a, b) {
+  const isNear = areWithin(a, b, NEAR)
+  if (!isNear && !areWithin(a, b, reachOf(NEAR, true))) return undefined
+
+  const products = (isNear ? meetingOf : leptonsMeet)(contentOf(a), contentOf(b))
+  if (products === undefined || products.some(isFree)) return products
+
+  return isNear && !isFull() ? products : undefined
+}
+
 function startReactions () {
   const engaged = engagedParticles()
   const ready = groups().filter(group => isReady(group, engaged))
@@ -68,9 +87,9 @@ function startReactions () {
 
   ready.forEach((a, i) => {
     for (const b of ready.slice(i + 1)) {
-      if (reacting.has(a) || reacting.has(b) || !areNext(a, b)) continue
+      if (reacting.has(a) || reacting.has(b)) continue
 
-      const products = meetingOf(contentOf(a), contentOf(b))
+      const products = productsNow(a, b)
       if (products === undefined) continue
 
       startReaction([...a.particles, ...b.particles], products)
@@ -79,10 +98,9 @@ function startReactions () {
   })
 }
 
-// a photon this near to a charged particle, or to one of a charged hadron,
-// a particle's size between their edges, feels it, and as it goes out of its
-// reach turns into an electron and a positron: in a circle around both that
-// shrinks onto the photon as it flies on, and only taking the photon stops it
+// a photon this near to a charged particle, or to one of a charged hadron, feels
+// it, and as it goes out of its reach turns into an electron and a positron. It
+// flies on while it does, only the pointer stops this
 const PHOTON_NEAR = 4 * PARTICLE_RADIUS
 
 function convertPhotons () {
@@ -103,14 +121,21 @@ function convertPhotons () {
   }
 }
 
-// a reaction goes on: its particles move into its middle, or its middle
-// follows the photon, and when it is over, they give way to what they
-// become, that flies apart; one alone stays in place
+// when an overload begins, the photons fly on out of their reactions
+function freePhotons () {
+  const photons = scene.particles.filter(({ name }) => name === 'γ')
+
+  cancelReactions(photons)
+  photons.forEach(photon => { delete photon.feels })
+}
+
+// the reactions go on; when one is over, its products fly apart, one alone stays
+// in place
 function react (dt) {
   for (const reaction of [...scene.reactions]) {
     const { members, offsets, products } = reaction
 
-    reaction.time += dt
+    reaction.time += paceOf(products.some(isFree)) * dt
     const left = Math.max(1 - reaction.time / reaction.duration, 0)
 
     if (reaction.isFlying) {
@@ -129,11 +154,10 @@ function react (dt) {
   }
 }
 
-// an electron and a positron nearer than this, half a radius farther than
-// the others react, that do not fly apart faster than this, px/s, are bound
-// into positronium
+// an electron and a positron this near, but not yet so near as to react, are
+// bound into positronium, if they do not pass each other too fast
 const BIND_NEAR = NEAR + PARTICLE_RADIUS / 2
-const BIND_SPEED = 60
+const BIND_SPEED = 60 // px/s
 
 function makePositronia () {
   const engaged = engagedParticles()
@@ -152,4 +176,6 @@ function makePositronia () {
   }
 }
 
-export { cancelReactions, convertPhotons, makePositronia, react, startReactions }
+export {
+  cancelReactions, convertPhotons, freePhotons, makePositronia, react, startReactions
+}

@@ -1,223 +1,36 @@
 import { setupCanvas } from '../../common/canvas.js'
 import { animate } from '../../common/clock.js'
-import { bounceOffWalls, collide } from '../../common/collisions.js'
-import { CANVAS, lineColor } from '../../common/colors.js'
-import { isInside } from '../../common/geometry.js'
-import { loadImage } from '../../common/images.js'
-import { GAP, PADDING, fitToScreen } from '../../common/layout.js'
-import { Panel } from '../../common/panel.js'
-import { drawPauseIcon } from '../../common/pause_icon.js'
+import { fitToScreen } from '../../common/layout.js'
 import { makeDraggable } from '../../common/pointer.js'
-
-const pictures = {
-  negativeSmall: loadImage('./img/negative_small.png'),
-  negativeBig: loadImage('./img/negative_big.png'),
-  positiveSmall: loadImage('./img/positive_small.png'),
-  positiveBig: loadImage('./img/positive_big.png'),
-  arrow: loadImage('./img/arrow.png')
-}
-
-const FIELD_SIZE = 500
-
-const field = { x: PADDING, y: PADDING, width: FIELD_SIZE, height: FIELD_SIZE }
-
-function drawField (ctx) {
-  ctx.fillStyle = CANVAS
-  ctx.fillRect(PADDING, PADDING, FIELD_SIZE, FIELD_SIZE)
-
-  ctx.strokeStyle = lineColor()
-  ctx.lineWidth = 1
-  ctx.strokeRect(PADDING, PADDING, FIELD_SIZE, FIELD_SIZE)
-}
-
-class ChargedBall {
-  constructor (x, y, { r, charge, mobile }) {
-    this.x = x
-    this.y = y
-    this.r = r
-
-    this.vx = 0
-    this.vy = 0
-
-    this.fx = 0
-    this.fy = 0
-
-    this.charge = charge
-    this.mobile = mobile
-
-    const sign = charge > 0 ? 'positive' : 'negative'
-    this.picture = pictures[sign + (mobile ? 'Small' : 'Big')]
-  }
-
-  inField () {
-    return isInside(field, this.x, this.y)
-  }
-
-  drawIt (ctx) {
-    ctx.drawImage(this.picture, Math.floor(this.x) - this.r, Math.floor(this.y) - this.r)
-  }
-}
-
-// the balls to drag into the field
-const KINDS = [
-  { r: 20, charge: -1, mobile: false },
-  { r: 20, charge: 1, mobile: false },
-  { r: 10, charge: -1, mobile: true },
-  { r: 10, charge: 1, mobile: true }
-]
-
-// their panels and the pause button are squares, one after another they are
-// as long as the field
-const PANEL_SIZE = FIELD_SIZE / (KINDS.length + 1)
-
-const squarePanel = (i, drawPicture) => new Panel({
-  box: field, width: PANEL_SIZE, from: i * PANEL_SIZE, length: PANEL_SIZE, drawPicture
-})
-
-const palette = KINDS.map((kind, i) => ({
-  kind,
-  panel: squarePanel(i, (ctx, cx, cy) => new ChargedBall(cx, cy, kind).drawIt(ctx))
-}))
-
-let isOnPause = false
-
-const pauseButton = squarePanel(KINDS.length, (ctx, cx, cy) =>
-  drawPauseIcon(ctx, cx, cy, isOnPause)
-)
-
-// the arrow picture is 25 x 8, it turns around this point
-const ARROW_CX = 13
-const ARROW_CY = 4
-
-class Arrow {
-  constructor (x, y) {
-    // the turning point on the canvas
-    this.x = x
-    this.y = y
-
-    this.angle = 0
-    this.opacity = 0
-  }
-
-  // the field direction, a weak field makes the arrow transparent
-  countField (balls) {
-    let ex = 0
-    let ey = 0
-
-    for (const ball of balls) {
-      if (!ball.inField()) continue
-
-      const dx = this.x - ball.x
-      const dy = this.y - ball.y
-      const k = ball.charge / Math.hypot(dx, dy) ** 3
-
-      ex += k * dx
-      ey += k * dy
-    }
-
-    this.angle = Math.atan2(ey, ex)
-    this.opacity = 1 - Math.exp(-1000 * (Math.abs(ex) + Math.abs(ey)))
-  }
-
-  drawIt (ctx) {
-    ctx.save()
-
-    ctx.globalAlpha = this.opacity
-    ctx.translate(this.x, this.y)
-    ctx.rotate(this.angle)
-    ctx.drawImage(pictures.arrow, -ARROW_CX, -ARROW_CY)
-
-    ctx.restore()
-  }
-}
+import { arrows } from './arrows.js'
+import { ChargedBall } from './balls.js'
+import { drawField } from './field.js'
+import { countForces, simulate } from './forces.js'
+import { LANDSCAPE, PORTRAIT, clearButton, makePauseButton, palette } from './panels.js'
 
 const balls = []
+let held = null // the ball under the pointer
+let isOnPause = false
 
-const arrows = []
-for (let i = 0; i < FIELD_SIZE; i += 25) {
-  for (let j = 8; j < FIELD_SIZE; j += 25) {
-    arrows.push(new Arrow(PADDING + i + ARROW_CX, PADDING + j + ARROW_CY))
-  }
+const pauseButton = makePauseButton(() => isOnPause)
+
+// a ball of the field goes to the top of the list, so it is drawn over
+// the others
+function takeBall (ball) {
+  balls.splice(balls.indexOf(ball), 1)
+  balls.push(ball)
+
+  ball.vx = 0
+  ball.vy = 0
+
+  return ball
 }
 
-let held = null
+function addBall (x, y, kind) {
+  const ball = new ChargedBall(x, y, kind)
+  balls.push(ball)
 
-// fixed and dragged balls are walls for the others
-const isHeld = (ball) => !ball.mobile || ball === held
-
-// Coulomb forces, counted once for every pair: balls outside
-// the field neither feel the force nor make it
-function countForces () {
-  for (const ball of balls) {
-    ball.fx = 0
-    ball.fy = 0
-  }
-
-  for (let i = 0; i < balls.length; i++) {
-    const a = balls[i]
-    if (!a.inField()) continue
-
-    for (let j = i + 1; j < balls.length; j++) {
-      const b = balls[j]
-      if (!b.inField()) continue
-      if (!a.mobile && !b.mobile) continue
-
-      const dx = a.x - b.x
-      const dy = a.y - b.y
-      const distance = Math.hypot(dx, dy)
-
-      // balls that overlap do not act on each other, the collision
-      // pushes them apart: the force stays finite
-      if (distance < a.r + b.r) continue
-
-      const k = a.charge * b.charge / distance ** 3
-
-      a.fx += k * dx
-      a.fy += k * dy
-
-      b.fx -= k * dx
-      b.fy -= k * dy
-    }
-  }
-}
-
-function collideAll () {
-  for (let i = 0; i < balls.length; i++) {
-    for (let j = i + 1; j < balls.length; j++) {
-      collide(balls[i], balls[j], isHeld(balls[i]), isHeld(balls[j]))
-    }
-  }
-}
-
-function kick (ball, dt) {
-  ball.vx += dt * ball.fx
-  ball.vy += dt * ball.fy
-}
-
-function drift (ball, dt) {
-  ball.x += dt * ball.vx
-  ball.y += dt * ball.vy
-}
-
-// velocity Verlet: half a step of velocity, a step of position,
-// the forces at the new positions, the other half step of velocity;
-// the forces must be counted for the current positions before the call
-function simulate (dt) {
-  const moving = balls.filter(ball => !isHeld(ball))
-
-  for (const ball of moving) {
-    kick(ball, dt / 2)
-    drift(ball, dt)
-  }
-
-  countForces()
-
-  for (const ball of moving) {
-    kick(ball, dt / 2)
-    bounceOffWalls(ball, field)
-  }
-
-  collideAll()
+  return ball
 }
 
 // a ball is taken from the field or a new one from the palette;
@@ -226,29 +39,21 @@ function grab (event) {
   const x = event.offsetX
   const y = event.offsetY
 
-  // no ball can be over the button: outside the field they disappear
+  // no ball can be over the buttons: outside the field they disappear
   if (pauseButton.isUnder(event)) {
     isOnPause = !isOnPause
     return undefined
   }
-
-  let ball = balls.findLast(ball => Math.hypot(ball.x - x, ball.y - y) < ball.r)
-
-  if (ball !== undefined) {
-    // to the top of the list, so it is drawn over the others
-    balls.splice(balls.indexOf(ball), 1)
-    balls.push(ball)
-
-    ball.vx = 0
-    ball.vy = 0
-  } else {
-    const chosen = palette.find(({ panel }) => panel.isUnder(event))
-    if (chosen === undefined) return undefined
-
-    ball = new ChargedBall(x, y, chosen.kind)
-    balls.push(ball)
+  if (clearButton.isUnder(event)) {
+    balls.length = 0
+    return undefined
   }
 
+  const touched = balls.findLast(ball => Math.hypot(ball.x - x, ball.y - y) < ball.r)
+  const chosen = palette.find(({ panel }) => panel.isUnder(event))
+  if (touched === undefined && chosen === undefined) return undefined
+
+  const ball = touched ? takeBall(touched) : addBall(x, y, chosen.kind)
   held = ball
 
   const shiftX = ball.x - x
@@ -260,20 +65,12 @@ function grab (event) {
       ball.y = event.offsetY + shiftY
     },
 
-    drop (event) {
-      this.move(event)
-
+    drop () {
       if (!ball.inField()) balls.splice(balls.indexOf(ball), 1)
       held = null
     }
   }
 }
-
-const SIZE = PADDING + FIELD_SIZE + PADDING
-const SIZE_WITH_PALETTE = PADDING + FIELD_SIZE + GAP + PANEL_SIZE + PADDING
-
-const LANDSCAPE = [SIZE_WITH_PALETTE, SIZE]
-const PORTRAIT = [SIZE, SIZE_WITH_PALETTE]
 
 const { cvs, ctx } = setupCanvas('boxCanvas', ...LANDSCAPE)
 
@@ -289,10 +86,10 @@ const SUBSTEPS = 30
 animate((dt) => {
   if (!isOnPause) {
     // the balls could be dragged since the last frame
-    countForces()
+    countForces(balls)
 
     for (let i = 0; i < SUBSTEPS; i++) {
-      simulate(TIME_SCALE * dt / SUBSTEPS)
+      simulate(balls, held, TIME_SCALE * dt / SUBSTEPS)
     }
   }
 
@@ -307,7 +104,7 @@ animate((dt) => {
   drawField(ctx)
 
   const panels = palette.map(({ panel }) => panel)
-  for (const obj of [...panels, pauseButton, ...arrows, ...balls]) {
+  for (const obj of [...panels, pauseButton, clearButton, ...arrows, ...balls]) {
     obj.drawIt(ctx)
   }
 })

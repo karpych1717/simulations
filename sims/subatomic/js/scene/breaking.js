@@ -10,8 +10,8 @@ import { busyParticles, remove, scene } from './scene.js'
 // a hadron out of the palette
 const BREAK_LENGTH = 120
 
-// a group breaks where it is stretched, one rope at a time. The bond of
-// positronium only lets its two go
+// in a group one rope at a time, but none in an overload, as a new pair is born
+// there. The bond of positronium only lets its two go
 function breakRopes () {
   for (const group of groups()) {
     if (isPulling(group)) continue
@@ -20,7 +20,7 @@ function breakRopes () {
     if (stretched === undefined) continue
 
     if (stretched.bond) remove(scene.ropes, stretched)
-    else breakRope(stretched)
+    else if (!scene.isOverloaded) breakRope(stretched)
   }
 }
 
@@ -47,10 +47,9 @@ function breakRope (rope) {
   )
 }
 
-// a gluon on the rope of a meson, the one of the palette or one left of
-// a torn glueball, is taken in when the meson is snug, but not while it is
-// held. One at a time, so that the rope gets no longer than two and does not
-// break
+// when a meson is snug, the gluon on its rope is taken in: it was pulled out of
+// the palette or is left of a torn glueball. One at a time, as the rope gets
+// longer by this and may break
 function takeInGluons () {
   const busy = busyParticles()
 
@@ -63,8 +62,7 @@ function takeInGluons () {
   }
 }
 
-// what is before the gluon on the rope takes its color, and the rope goes on
-// from it
+// the quark before the gluon on the rope takes its color
 function takeIn (gluon) {
   const into = scene.ropes.find(rope => rope.to === gluon)
   const out = scene.ropes.find(rope => rope.from === gluon)

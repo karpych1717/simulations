@@ -1,31 +1,29 @@
 // the field of the scene and the distances on it, px
 
-// the field with its margins is a square of this side in the top left
-// corner of the canvas; without them it is of this size
-const SIDE = 500
+// the field is a square in the top left corner of the canvas
+const SIDE = 500 // with its margins
 const MARGIN = 10
 const SIZE = SIDE - 2 * MARGIN
 
-// a gluon is seen as a small dot, but to the others and to the pointer it is
-// this big (see ../screen/drawing.js)
+// a gluon is seen as a small dot (see ../screen/drawing.js), but to the others
+// and to the pointer it is this big
 const PARTICLE_RADIUS = 14
 const GLUON_RADIUS = 12
 
-// what has no name is a point: a junction of ropes, a cell of the palette
-// a rope goes to
+// the other end of a rope may be a point with no name: a junction or a cell of
+// the palette
 const radiusOf = ({ name }) =>
   name === undefined ? 0 : name === 'g' ? GLUON_RADIUS : PARTICLE_RADIUS
 
-// a particle is seen only on the field, and lives till it is out of sight,
-// a radius of it past its edge
+// also when only a part of it is over the field
 const isInSight = ({ x, y }) => [x, y].every(along =>
   along >= MARGIN - PARTICLE_RADIUS && along <= SIDE - MARGIN + PARTICLE_RADIUS
 )
 
 const distanceBetween = (a, b) => Math.hypot(b.x - a.x, b.y - a.y)
 
-// what reacts is next to each other: nearer than half a particle between
-// their edges, as touching ones push apart
+// what is this near reacts: half a particle between their edges, as they push
+// apart and may not touch
 const NEAR = 3 * PARTICLE_RADIUS
 
 const areNear = (a, b) => distanceBetween(a, b) < NEAR

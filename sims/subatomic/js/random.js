@@ -1,7 +1,7 @@
-// one of the list, each as often; a string is a list of its letters
+// each of the list as often
 const randomOf = (list) => list[Math.floor(Math.random() * list.length)]
 
-// one of the options [weight, ...] as often as its weight
+// each of the options, [weight, ...], as often as its weight
 function pickWeighted (options) {
   let left = Math.random() * options.reduce((sum, [weight]) => sum + weight, 0)
 

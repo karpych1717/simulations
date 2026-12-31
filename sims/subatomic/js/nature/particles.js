@@ -1,8 +1,8 @@
 import { bar } from './names.js'
 
-// the elementary particles by their names, as in the chart of the Standard
-// Model: the kind; the charge, in thirds of the charge of a proton; the
-// antiparticle, if one is not its own
+// the elementary particles as in the chart of the Standard Model:
+// - charge: in thirds of the charge of a proton;
+// - anti: the antiparticle, if one is not its own
 const CHART = {
   u: { kind: 'quark', charge: 2, anti: bar('u') },
   d: { kind: 'quark', charge: -1, anti: bar('d') },
@@ -38,15 +38,14 @@ const isElementary = (name) => PARTICLES[name] !== undefined
 
 const isAnti = (name) => PARTICLES[name]?.isAnti === true
 
-// of both signs: a quark or an antiquark
+// or an antiquark; the ones below go for the antiparticles too
 const isQuark = (name) => PARTICLES[name]?.kind === 'quark'
 
 const isLepton = (name) => PARTICLES[name]?.kind === 'lepton'
 
 const isNeutrino = (name) => isLepton(name) && PARTICLES[name].charge === 0
 
-// the photon and the neutrinos fly free: they take part in no forces of
-// the scene
+// these fly straight on, no forces of the scene act on them
 const isFree = (name) => name === 'γ' || isNeutrino(name)
 
 export {

@@ -15,11 +15,10 @@ import {
 const MIN_RADIUS = 5
 const MAX_RADIUS = 240
 
-// the lensed background: three pictures of space or a grid, the bending
-// is clearer on it; each has a button that shows a piece of it at half size:
-// a pixel of the button is the average of 2 x 2 pixels of the piece. The grid
-// piece starts at an odd pixel: a 2 px line takes whole squares, the line
-// on the button is a sharp 1 px one
+// the lensed backgrounds, the bending is the clearest on the grid. A button of
+// each one shows a piece of it, from pieceX and pieceY, at half size. The piece
+// of the grid starts at an odd pixel, so that its 2 px lines become sharp 1 px
+// ones
 const backgrounds = [
   { picture: loadImage('./img/orion_nebula.png'), pieceX: 180, pieceY: 168 },
   { picture: loadImage('./img/ngc6357_nebula.png'), pieceX: 197, pieceY: 197 },
@@ -34,9 +33,8 @@ backgrounds[0].picture.onload = () => setLensSource(backgrounds[0].picture)
 const PANEL_X = PADDING + WIDTH + GAP
 const PANEL_Y = PADDING + HEIGHT + GAP
 
-// four small squares, two by two, as wide as the panel together: in its
-// bottom corner, under the slider frames; in the copy of the panel in the
-// right corner, right of them. The frame of the chosen one is brighter
+// four small squares, two by two, as wide as the panel together: at its bottom,
+// and in its copy at the right end
 const BUTTON_GAP = 6
 const BUTTON_SIZE = (PANEL_WIDTH - BUTTON_GAP) / 2
 const BUTTONS_CORNERS = [
@@ -69,7 +67,6 @@ function drawButtons (ctx) {
   ctx.lineWidth = 1
 
   backgrounds.forEach(({ picture, pieceX, pieceY }, i) => {
-    // the frames are drawn as the frame of the scene, the chosen one brighter
     ctx.strokeStyle = i === background ? 'Turquoise' : lineColor()
 
     for (const { x, y, width, height } of buttonPlaces(i)) {
@@ -79,9 +76,9 @@ function drawButtons (ctx) {
   })
 }
 
-// three frames side by side, the labels need 36 px: standing, the frames go
-// from the top of the panel, the labels between them and the buttons; lying,
-// the labels go first, and the frames end 16 px before the buttons
+// three frames side by side. The labels need 36 px: under the standing ones,
+// before the buttons, and left of the lying ones, that end 16 px before the
+// buttons
 const sliderPlaces = (i) => ({
   vertical: {
     x: PANEL_X + i * SLIDER_STEP,
@@ -103,9 +100,8 @@ const realSlider = new Slider({
   label: 'r'
 })
 
-// gravitational radius is proportional to mass,
-// so the two are treated as one; in the color of the grid lines,
-// the mass bends them
+// the gravitational radius is proportional to the mass, so the two are treated
+// as one. It has the color of the lines of the grid, as it bends them
 const gravSlider = new Slider({
   ...sliderPlaces(1),
   min: MIN_RADIUS,
@@ -115,9 +111,9 @@ const gravSlider = new Slider({
   label: 'm'
 })
 
-// the strength of the lensing: the Einstein radius as a fraction of the
-// gravitational radius; below 1 the Einstein ring is under the disc of
-// a black hole, at 1 at its edge, above 1 out of it; 0 bends nothing
+// the strength of the lensing: the Einstein radius by the gravitational one.
+// Below 1 the Einstein ring is under the disc of a black hole, above 1 it is
+// out of it
 const lensSlider = new Slider({
   ...sliderPlaces(2),
   min: 0,
@@ -190,16 +186,14 @@ function render (dt) {
 
   if (isBlackHole) {
     drawDisc(grav, discGradient(grav, 'black', HOLE_EDGE))
-    // the body under the black hole is only a circle in the color of its edge
+    // the body under the black hole is only a circle
     if (hasBody) drawCircle(real, bodyColor)
   } else if (hasBody) {
-    // the body has no edge: the edge color in the center, the body color
-    // at the edge
+    // here the edge color is in the center
     drawDisc(real, discGradient(real, edgeColor, bodyColor))
     if (hasMass) drawCircle(grav, 'white')
   }
 
-  // the frame of the scene
   drawCTX.strokeStyle = lineColor()
   drawCTX.lineWidth = 1
   drawCTX.strokeRect(PADDING, PADDING, WIDTH, HEIGHT)

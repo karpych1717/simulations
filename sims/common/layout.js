@@ -8,14 +8,18 @@
 // the margin of the canvas around a scene in a frame, px
 const PADDING = 10
 
-// from the scene to the controls: the 2 px border of a canvas takes the
-// pointer too, so with 3 px more than the margin the copy that is not shown
-// is 1 px beyond the border
-const GAP = PADDING + 3
+// the controls are this much farther from the scene than the edge of the
+// canvas: its 2 px border takes the pointer too, so the copy that is not shown
+// is 1 px beyond it
+const BEYOND_BORDER = 3
 
-// landscape and portrait are [width, height] of the canvases; a resized
-// canvas is cleared, redraw() draws again what is not drawn every frame;
-// around is the margins of the boxes around the canvases
+// from the scene to the controls
+const GAP = PADDING + BEYOND_BORDER
+
+// - landscape, portrait: [width, height] of the canvases;
+// - around: the margins of the boxes around the canvases, px;
+// - redraw(): draws again what is not drawn every frame, as a resized canvas is
+//   cleared
 function fitToScreen ({ canvases, landscape, portrait, around = 0, redraw }) {
   const isPortrait = window.matchMedia('(orientation: portrait)')
 
@@ -40,4 +44,4 @@ function fitToScreen ({ canvases, landscape, portrait, around = 0, redraw }) {
   fit()
 }
 
-export { GAP, PADDING, fitToScreen }
+export { BEYOND_BORDER, GAP, PADDING, fitToScreen }

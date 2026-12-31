@@ -18,7 +18,7 @@ let points = flatPoints()
 const evolve = () => { curves = nextGeneration(curves, points, settings()) }
 const mutate = () => { for (const curve of curves) curve.mutate(settings()) }
 
-// a button makes a step many times, one in this many ms
+// a button makes a step many times, once in this time, ms
 const STEP_TIME = 33
 
 const run = { step: undefined, left: 0, wait: 0 }
@@ -30,16 +30,15 @@ function start (step, times) {
   run.wait = 0
 }
 
-// dt is not more than the time of a step, so one step a frame is enough
+// a long frame makes a few steps
 function continueRun (dt) {
-  if (run.left === 0) return
-
   run.wait -= dt
-  if (run.wait > 0) return
 
-  run.step()
-  run.left--
-  run.wait += STEP_TIME
+  while (run.left > 0 && run.wait < 0) {
+    run.step()
+    run.left--
+    run.wait += STEP_TIME
+  }
 }
 
 const buttons = [
